@@ -1,0 +1,43 @@
+# LyricVox nativo para iOS (iOS 12 o superior) · 0.4.1
+
+Un solo proyecto para todos los iPhone y iPad: el mínimo es iOS 12 y en equipos más nuevos corre el mismo código. Las mejoras que solo existen en iOS 13 o superior se agregan con `if #available(iOS 13.0, *)` y una alternativa para iOS 12; no hay un repo aparte (si algún día se sube el mínimo, se limpian esos bloques).
+
+App 100 % nativa (Swift + UIKit), sin páginas web. Misma identidad visual (negro, naranja #FF6400, Barlow Semi Condensed y Atkinson Hyperlegible).
+
+## Compilar
+1. Sube el contenido de esta carpeta a un repositorio de GitHub (con GitHub Desktop).
+2. Actions → «iOS nativo» → Run workflow.
+3. Descarga el artefacto `LyricVox-nativo-ipa`, saca el `.ipa` y fírmalo con Sideloadly.
+4. Si falla el compilado, descarga también `build.log` del mismo artefacto y envíalo: el código no se ha podido compilar todavía.
+
+## Qué trae
+- **Biblioteca**: carpetas y setlists, búsqueda, índice A–Z, orden por título/artista/tono/BPM/añadida/manual (con «Mover»), selección múltiple, nueva canción, pegar letra, importar/exportar con el selector de Archivos.
+- **Editor**: todos los campos de LyricVox App, botones de sección, acordes y «Ver letra con acordes», duplicar en otro tono, buscar letra en LRCLIB, BPM y tono (Deezer/GetSongBPM), análisis de audio, «Primera línea al pulsar PLAY».
+- **Setlists**: crear, copiar, candado, datos del evento, agregar/quitar/reordenar, usar en el escenario.
+- **Escenario** (pestaña ESCENARIO, pantalla completa): ▶/❚❚, ▲▼ (mantén pulsado para saltar de sección), ⏮⏭ cambian de canción, Aa abre los ajustes, ✕ vuelve a la biblioteca.
+- **Ajustes**: respaldo (exportar, respaldo completo con ajustes, importar, copias automáticas, aviso a los 7 días), letra y apariencia, rendimiento (modo ligero, introducción, FPS), clave de GetSongBPM, Deck (dirección, PIN, sincronizar, revisar).
+
+## No incluido todavía
+- Conexión con StageVox Pro (STG-NET) y «seguir la apariencia del Pro».
+- Compilado y pruebas en un teléfono real.
+
+La biblioteca nativa es independiente de la app web: para pasar canciones entre una y otra se usa el archivo de intercambio (Exportar / Importar).
+
+## 0.4.1 · Introducción completa
+- «Completa» usa la animación original (torbellino, destello, LYRICVOX + APP, firma Mike's Customs con brillo y estrella). «Corta» queda como estaba. Un toque la salta.
+
+## 0.4.0 · Paridad con Android 0.5.7
+- Escenario es una pestaña (barra visible, sin ✕); la letra arranca arriba; iconos de control dibujados; arrastra el dedo para subir/bajar línea en POR LÍNEA.
+- Cuenta «ENTRA» compacta (últimos 4 tiempos, ritmo cada tiempo / cada 2), halo recortado a la zona del recorte con tamaño y posición ajustables; fondo que nace del recorte apagado por defecto.
+- Los 3 estilos (Escenario, Panel, Minimal) cambian toda la interfaz; fondo animado detrás de todas las pantallas.
+- Biblioteca: ＋ carpeta/setlist, ＋ dentro de carpeta = canción/pegar letra, «Más» = importar/ejemplo; editor «Guardar»; «▶ Al escenario».
+- Aa del Escenario solo muestra ajustes del Escenario. Deck oculta tras «Funciones experimentales» (Ajustes › Avanzado).
+- Introducción al abrir la app con los logos oficiales (Assets: LogoLyricVox, LogoMikes).
+- Sin compilar ni probar en teléfono; solo revisión de sintaxis.
+
+## 0.3.0 · Enlace con WearVox y recorte de pantalla
+- Hub.swift: cliente WebSocket propio sobre NWConnection (iOS 12), mismo protocolo que Android (ver docs de Android: role=lv, qt→pair→tok, cmd/gq/lib, hb).
+- QRScanVC.swift: lector de QR (AVFoundation). Pide permiso de cámara (NSCameraUsageDescription ya está en Info.plist).
+- CutFx.swift: Cutout.rect aproxima notch (190×34 pt) e isla (125×37 pt, y=11) con las zonas seguras; efectos de luz, pulso, onda y aro.
+- Ajustes: «Enlace con WearVox» arriba; la Deck queda en «Experimental». Letra y apariencia: sección «Recorte de pantalla».
+- Sin compilar: la primera compilación en GitHub Actions dirá qué ajustar.
