@@ -23,6 +23,9 @@ App 100 % nativa (Swift + UIKit), sin páginas web. Misma identidad visual (negr
 
 La biblioteca nativa es independiente de la app web: para pasar canciones entre una y otra se usa el archivo de intercambio (Exportar / Importar).
 
+## 0.4.5 · Arreglo de compilación
+- 0.4.4 no compilaba: al reescribir `AppDelegate.swift` se perdió la clase `RootTabs` (error «cannot find RootTabs in scope» en GitHub Actions). Restaurada tal cual estaba en 0.4.3.
+
 ## 0.4.4 · Introducción con vida
 - **Introducción viva**: la firma «Mike's Customs» estaba en 337 px y se escalaba sin suavizado (de ahí el aspecto de pixel art); ahora va en alta resolución (1348 px) con filtrado, y se «escribe» con borde suave y una luz que la acompaña. El destello final dejó de ser un signo de suma: es una estrella de cuatro puntas con brillo, rayo horizontal y giro lento, más tres destellos pequeños sobre las letras. Estelas de brasas suavizadas (curvas, halo + núcleo + punta brillante), resplandor cálido al nacer LYRICVOX y barrido de luz sobre el nombre.
 - **Intro corta** ya no es una imagen fija: usa la misma coreografía desde el destello y más rápida (~2.8 s).

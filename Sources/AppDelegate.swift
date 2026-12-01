@@ -32,3 +32,35 @@ extension AppDelegate {
         w.addSubview(fx)
     }
 }
+
+final class RootTabs: UITabBarController {
+    override var childForStatusBarHidden: UIViewController? { return selectedViewController }
+    override var childForStatusBarStyle: UIViewController? { return selectedViewController }
+    override var childForHomeIndicatorAutoHidden: UIViewController? { return selectedViewController }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = Theme.bg
+        let stage = StageVC()
+        stage.tabBarItem = UITabBarItem(title: "ESCENARIO", image: nil, tag: 0)
+        let lib = UINavigationController(rootViewController: LibraryVC())
+        lib.tabBarItem = UITabBarItem(title: "BIBLIOTECA", image: nil, tag: 1)
+        let set = UINavigationController(rootViewController: SettingsVC())
+        set.tabBarItem = UITabBarItem(title: "AJUSTES", image: nil, tag: 2)
+        for n in [stage, lib, set] { n.tabBarItem.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -10) }
+        viewControllers = [stage, lib, set]
+        selectedIndex = 1
+        NotificationCenter.default.addObserver(self, selector: #selector(linked), name: .hubLinked, object: nil)
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    /// Enlace logrado con WearVox: confirma y vuelve al escenario.
+    @objc private func linked() {
+        dismiss(animated: false, completion: nil)
+        selectedIndex = 0
+        let a = UIAlertController(title: "✓ ENLACE ESTABLECIDO", message: "LyricVox ya puede ser controlado desde WearVox.", preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+        present(a, animated: true, completion: nil)
+    }
+}
