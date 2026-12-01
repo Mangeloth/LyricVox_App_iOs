@@ -52,17 +52,23 @@ final class CutFx: UIView {
         let now = CACurrentMediaTime()
         var cr: CGFloat = 0, cgc: CGFloat = 0, cb: CGFloat = 0, ca: CGFloat = 0
         accent.getRed(&cr, green: &cgc, blue: &cb, alpha: &ca)
-        // Zona del recorte: todo lo que se dibuje (ondas incluidas) queda dentro, para no distraer de la letra.
+        // Zona del recorte: las ondas quedan dentro, para no distraer de la letra.
         let zone = CGRect(x: r.midX - max(r.width, 120) * 1.1, y: 0, width: max(r.width, 120) * 2.2, height: r.maxY + 22)
-        cg.saveGState()
-        cg.addPath(UIBezierPath(roundedRect: zone, cornerRadius: 26).cgPath); cg.clip()
+        // Luz: elipse que se desvanece sola (sin borde duro): ancha sobre el recorte y baja poco hacia la letra.
         if glow {
             let breathe = lite ? 1.0 : 0.88 + 0.12 * sin(now / 1.2 * Double.pi)
             let cols = [UIColor(red: cr, green: cgc, blue: cb, alpha: 0.42 * CGFloat(breathe)).cgColor, UIColor(red: cr, green: cgc, blue: cb, alpha: 0).cgColor] as CFArray
             if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 1]) {
-                cg.drawRadialGradient(g, startCenter: CGPoint(x: cx, y: cy), startRadius: 0, endCenter: CGPoint(x: cx, y: cy), endRadius: zone.width * 0.5, options: [])
+                let rx = zone.width * 0.5, ry = max(40, (r.maxY + 14) * 1.15)
+                cg.saveGState()
+                cg.translateBy(x: cx, y: cy)
+                cg.scaleBy(x: 1, y: ry / rx)
+                cg.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: rx, options: [])
+                cg.restoreGState()
             }
         }
+        cg.saveGState()
+        cg.addPath(UIBezierPath(roundedRect: zone, cornerRadius: 26).cgPath); cg.clip()
         rings.removeAll { now - $0.t0 >= $0.dur }
         let reach = max(zone.width, zone.height) * 0.5
         for g in rings {

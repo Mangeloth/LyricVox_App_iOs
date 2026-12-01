@@ -1,4 +1,4 @@
-# LyricVox nativo para iOS (iOS 12 o superior) · 0.4.1
+# LyricVox nativo para iOS (iOS 12 o superior) · 0.4.3
 
 Un solo proyecto para todos los iPhone y iPad: el mínimo es iOS 12 y en equipos más nuevos corre el mismo código. Las mejoras que solo existen en iOS 13 o superior se agregan con `if #available(iOS 13.0, *)` y una alternativa para iOS 12; no hay un repo aparte (si algún día se sube el mínimo, se limpian esos bloques).
 
@@ -22,6 +22,28 @@ App 100 % nativa (Swift + UIKit), sin páginas web. Misma identidad visual (negr
 - Compilado y pruebas en un teléfono real.
 
 La biblioteca nativa es independiente de la app web: para pasar canciones entre una y otra se usa el archivo de intercambio (Exportar / Importar).
+
+## 0.4.4 · Introducción con vida
+- **Introducción viva**: la firma «Mike's Customs» estaba en 337 px y se escalaba sin suavizado (de ahí el aspecto de pixel art); ahora va en alta resolución (1348 px) con filtrado, y se «escribe» con borde suave y una luz que la acompaña. El destello final dejó de ser un signo de suma: es una estrella de cuatro puntas con brillo, rayo horizontal y giro lento, más tres destellos pequeños sobre las letras. Estelas de brasas suavizadas (curvas, halo + núcleo + punta brillante), resplandor cálido al nacer LYRICVOX y barrido de luz sobre el nombre.
+- **Intro corta** ya no es una imagen fija: usa la misma coreografía desde el destello y más rápida (~2.8 s).
+- Se quitó «Veracruz» de la marca en Ajustes: queda «Mike's Customs».
+
+Nada de esto se ha compilado aún (Swift): primera revisión en GitHub Actions.
+
+## 0.4.3 · Editor «letra primero»
+- Al editar una canción desaparece la barra de navegación (Escenario / Biblioteca / Ajustes) y vuelve al guardar y salir.
+- Título y artista en una fila; carpeta, tono, modo, BPM, desfase, duración y notas quedan plegados tras «▾ DATOS» (resumen en una línea; abiertos si la canción es nueva).
+- La letra ocupa el resto de la pantalla. Barra de cristal abajo con LETRA, BPM · TONO, AUDIO y ACORDES; sube con el teclado. Duplicar, Cargar en el escenario y Borrar pasan al menú ⋯.
+- La barra de cristal sigue el estilo (Escenario redondeada, Panel con borde, Minimal plana). iconos dibujados y desenfoque clásico: funciona desde iOS 12.
+- Sin compilar ni probar en teléfono.
+
+## 0.4.2 · Notch, barras y estilos
+- Barras superior e inferior translúcidas (cristal oscuro): el fondo animado llega al notch, a la isla y al borde inferior. En iOS 26 o superior se deja el cristal del sistema.
+- Editor de canción con fondo animado.
+- Escenario: con notch, título a un lado y Aa al otro (antes caía a la disposición normal); la sección se muestra solo si cabe.
+- Halo del recorte sin borde duro (elipse que se desvanece).
+- Iconos de control según el estilo: Escenario = tecla blanda con relleno; Panel = tecla de chasis con borde e icono en contorno; Minimal = solo el icono, fino. Aa sigue el estilo.
+- Sin compilar ni probar en teléfono; no hay compilador de Swift aquí.
 
 ## 0.4.1 · Introducción completa
 - «Completa» usa la animación original (torbellino, destello, LYRICVOX + APP, firma Mike's Customs con brillo y estrella). «Corta» queda como estaba. Un toque la salta.

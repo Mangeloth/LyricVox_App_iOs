@@ -34,18 +34,51 @@ enum Theme {
 
     /// Vuelve a pintar barras con el estilo actual (se llama al cambiar de estilo o de acento).
     static func apply() {
+        // Barras translúcidas: el fondo animado pasa por detrás de la barra superior (notch / isla / gota) y de la barra inferior,
+        // y llega a los bordes de la pantalla. Al desplazar, la barra se vuelve un cristal oscuro.
         let nav = UINavigationBar.appearance()
         nav.barStyle = .black
-        nav.isTranslucent = false
-        nav.barTintColor = bg2
+        nav.isTranslucent = true
+        nav.barTintColor = nil
         nav.tintColor = acc
         nav.titleTextAttributes = [.foregroundColor: UIColor.white, .font: title(19, "Bold")]
         let tab = UITabBar.appearance()
         tab.barStyle = .black
-        tab.isTranslucent = false
-        tab.barTintColor = bg2
+        tab.isTranslucent = true
+        tab.barTintColor = nil
         tab.tintColor = acc
         tab.unselectedItemTintColor = dim
+        // En iOS 26 o superior se deja el cristal propio del sistema (barra inferior flotante).
+        let modern = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
+        if #available(iOS 13.0, *), !modern {
+            let glass = UIBlurEffect(style: .dark)
+            let na = UINavigationBarAppearance()
+            na.configureWithTransparentBackground()
+            na.backgroundEffect = glass
+            na.backgroundColor = bg.withAlphaComponent(0.30)
+            na.shadowColor = UIColor.clear
+            na.titleTextAttributes = [.foregroundColor: UIColor.white, .font: title(19, "Bold")]
+            nav.standardAppearance = na
+            nav.compactAppearance = na
+            let ne = UINavigationBarAppearance()
+            ne.configureWithTransparentBackground()
+            ne.shadowColor = UIColor.clear
+            ne.titleTextAttributes = [.foregroundColor: UIColor.white, .font: title(19, "Bold")]
+            nav.scrollEdgeAppearance = ne
+            let ta = UITabBarAppearance()
+            ta.configureWithTransparentBackground()
+            ta.backgroundEffect = glass
+            ta.backgroundColor = bg.withAlphaComponent(0.30)
+            ta.shadowColor = UIColor.clear
+            let f = title(11, "SemiBold")
+            for it in [ta.stackedLayoutAppearance, ta.inlineLayoutAppearance, ta.compactInlineLayoutAppearance] {
+                it.normal.iconColor = dim; it.selected.iconColor = acc
+                it.normal.titleTextAttributes = [.foregroundColor: dim, .font: f]
+                it.selected.titleTextAttributes = [.foregroundColor: acc, .font: f]
+            }
+            tab.standardAppearance = ta
+            if #available(iOS 15.0, *) { tab.scrollEdgeAppearance = ta }
+        }
         UITabBarItem.appearance().setTitleTextAttributes([.font: title(11, "SemiBold")], for: .normal)
         UIToolbar.appearance().barStyle = .black
         UIToolbar.appearance().barTintColor = bg2

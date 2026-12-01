@@ -151,7 +151,7 @@ final class SettingsVC: UITableViewController {
             }
         default:
             c.textLabel?.text = r == 0 ? "LyricVox nativo (iOS)" : "Versión"
-            c.detailTextLabel?.text = r == 0 ? "Mike's Customs Veracruz" : (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+            c.detailTextLabel?.text = r == 0 ? "Mike's Customs" : (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
             c.selectionStyle = .none
         }
         return c

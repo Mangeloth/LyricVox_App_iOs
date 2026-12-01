@@ -236,6 +236,12 @@ final class StageVC: UIViewController {
         fpsL.isHidden = !Prefs.showFPS
         accent = look.cyc == 1 && !Prefs.lite ? Anim.cycleAccent(look.pal) : Color.hex(look.acc)
         content.alpha = BR[max(0, min(3, vw.br))]
+        for b in btns { b.restyle() }
+        switch look.th {
+        case "b": btnAa.backgroundColor = UIColor(white: 0, alpha: 0.35); btnAa.layer.cornerRadius = 3; btnAa.layer.borderWidth = 1.5; btnAa.layer.borderColor = Theme.line.cgColor
+        case "c": btnAa.backgroundColor = UIColor.clear; btnAa.layer.cornerRadius = 0; btnAa.layer.borderWidth = 0
+        default: btnAa.backgroundColor = UIColor(white: 1, alpha: 0.14); btnAa.layer.cornerRadius = 10; btnAa.layer.borderWidth = 0
+        }
         fx.glow = Prefs.cutLight; fx.beatOn = Prefs.cutBeat; fx.waveOn = Prefs.cutSec; fx.lite = Prefs.lite; fx.accent = accent
         view.setNeedsLayout()
     }
@@ -291,8 +297,7 @@ final class StageVC: UIViewController {
 
     private func updatePlayUI() {
         btns[2].kind = eng.playing ? .pause : .play
-        btns[2].backgroundColor = eng.playing ? accent : UIColor(white: 1, alpha: 0.12)
-        btns[2].fg = eng.playing ? UIColor.black : UIColor.white
+        btns[2].active = eng.playing
         footPill.text = eng.playing ? "AUTO" : "PAUSA"
         footPill.backgroundColor = eng.playing ? accent : UIColor(white: 1, alpha: 0.16)
         footPill.textColor = eng.playing ? UIColor.black : UIColor.white
@@ -601,7 +606,7 @@ final class StageVC: UIViewController {
         let btnLeft = right - bw
         // Con recorte arriba (notch, isla): título a un lado, sección al otro y el fondo llega hasta arriba.
         var strip = false
-        if Prefs.cutFit, let c = cut, c.minX - 8 - left >= 60, btnLeft - 8 - (c.maxX + 8) >= 70 { strip = true }
+        if Prefs.cutFit, let c = cut, c.minX - 8 - left >= 60, btnLeft - 8 - (c.maxX + 8) >= 0 { strip = true }
         bg.origin = (cut != nil && Prefs.cutBg) ? CGPoint(x: cut!.midX / b.width, y: cut!.midY / b.height) : nil
         let showHdr = vw.hdr == 1
         titleL.isHidden = !showHdr
@@ -614,10 +619,11 @@ final class StageVC: UIViewController {
             let by = topY + (rowH - bh) / 2
             btnAa.frame = CGRect(x: btnLeft, y: by, width: bw, height: bh)
             titleL.frame = CGRect(x: left, y: topY, width: c.minX - 8 - left, height: rowH)
-            secL.isHidden = !(showHdr && eng.secCount > 0)
-            secL.backgroundColor = accent
             let sx = c.maxX + 8
-            secL.frame = CGRect(x: sx, y: topY + (rowH - 24) / 2, width: min(130, btnLeft - 8 - sx), height: 24)
+            let room = btnLeft - 8 - sx
+            secL.isHidden = !(showHdr && eng.secCount > 0 && room >= 40)
+            secL.backgroundColor = accent
+            secL.frame = CGRect(x: sx, y: topY + (rowH - 24) / 2, width: min(130, max(0, room)), height: 24)
         } else {
             topY = ins.top + 8
             rowH = bh
@@ -740,42 +746,71 @@ extension StageVC: HubTarget {
 }
 
 /// Botón con el icono dibujado (no depende de la tipografía, así nunca sale en blanco).
+/// Cambia de forma con el estilo: Escenario = tecla blanda con relleno, Panel = tecla de chasis con borde e icono en contorno,
+/// Minimal = solo el icono, fino, sin fondo.
 final class IconBtn: UIButton {
     enum Kind { case prevSong, nextSong, up, down, play, pause }
     var kind: Kind { didSet { setNeedsDisplay() } }
     var fg = UIColor.white { didSet { setNeedsDisplay() } }
+    /// Marca el botón de reproducir cuando está sonando.
+    var active = false { didSet { restyle() } }
 
     init(kind: Kind) {
         self.kind = kind
         super.init(frame: .zero)
-        backgroundColor = UIColor(white: 1, alpha: 0.12)
-        layer.cornerRadius = 12
         isOpaque = false
         contentMode = .redraw
+        restyle()
     }
     required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) no se usa") }
+
+    /// Vuelve a pintar el botón con el estilo y el acento actuales.
+    func restyle() {
+        let acc = Theme.acc
+        switch Theme.th {
+        case "b":
+            layer.cornerRadius = 3; layer.borderWidth = 1.5
+            layer.borderColor = (active ? acc : Theme.line).cgColor
+            backgroundColor = active ? acc.withAlphaComponent(0.18) : UIColor(white: 0, alpha: 0.35)
+            fg = active ? acc : Theme.text
+        case "c":
+            layer.cornerRadius = 0; layer.borderWidth = 0
+            backgroundColor = UIColor.clear
+            fg = active ? acc : UIColor(white: 1, alpha: 0.85)
+        default:
+            layer.cornerRadius = 14; layer.borderWidth = 0
+            backgroundColor = active ? acc : UIColor(white: 1, alpha: 0.12)
+            fg = active ? UIColor.black : UIColor.white
+        }
+        setNeedsDisplay()
+    }
 
     override func draw(_ rect: CGRect) {
         guard let cg = UIGraphicsGetCurrentContext() else { return }
         cg.setFillColor(fg.cgColor)
         cg.setStrokeColor(fg.cgColor)
+        let outline = Theme.th != "a"
+        cg.setLineWidth(Theme.th == "c" ? 1.6 : 2.2)
+        cg.setLineJoin(.round)
         let c = CGPoint(x: bounds.midX, y: bounds.midY)
-        let u = min(bounds.width, bounds.height) * 0.2
+        let u = min(bounds.width, bounds.height) * (Theme.th == "c" ? 0.24 : 0.2)
         func tri(_ pts: [CGPoint]) {
-            cg.beginPath(); cg.move(to: pts[0]); for q in pts.dropFirst() { cg.addLine(to: q) }; cg.closePath(); cg.fillPath()
+            cg.beginPath(); cg.move(to: pts[0]); for q in pts.dropFirst() { cg.addLine(to: q) }; cg.closePath()
+            if outline { cg.strokePath() } else { cg.fillPath() }
         }
+        func bar(_ r: CGRect) { if outline { cg.stroke(r) } else { cg.fill(r) } }
         switch kind {
         case .play: tri([CGPoint(x: c.x - u * 0.8, y: c.y - u * 1.1), CGPoint(x: c.x - u * 0.8, y: c.y + u * 1.1), CGPoint(x: c.x + u * 1.1, y: c.y)])
         case .pause:
-            cg.fill(CGRect(x: c.x - u * 0.9, y: c.y - u, width: u * 0.65, height: u * 2))
-            cg.fill(CGRect(x: c.x + u * 0.25, y: c.y - u, width: u * 0.65, height: u * 2))
+            bar(CGRect(x: c.x - u * 0.9, y: c.y - u, width: u * 0.65, height: u * 2))
+            bar(CGRect(x: c.x + u * 0.25, y: c.y - u, width: u * 0.65, height: u * 2))
         case .up: tri([CGPoint(x: c.x - u * 1.1, y: c.y + u * 0.7), CGPoint(x: c.x + u * 1.1, y: c.y + u * 0.7), CGPoint(x: c.x, y: c.y - u * 0.8)])
         case .down: tri([CGPoint(x: c.x - u * 1.1, y: c.y - u * 0.7), CGPoint(x: c.x + u * 1.1, y: c.y - u * 0.7), CGPoint(x: c.x, y: c.y + u * 0.8)])
         case .prevSong:
-            cg.fill(CGRect(x: c.x - u * 1.1, y: c.y - u, width: u * 0.35, height: u * 2))
+            bar(CGRect(x: c.x - u * 1.1, y: c.y - u, width: u * 0.35, height: u * 2))
             tri([CGPoint(x: c.x + u * 1.1, y: c.y - u), CGPoint(x: c.x + u * 1.1, y: c.y + u), CGPoint(x: c.x - u * 0.6, y: c.y)])
         case .nextSong:
-            cg.fill(CGRect(x: c.x + u * 0.75, y: c.y - u, width: u * 0.35, height: u * 2))
+            bar(CGRect(x: c.x + u * 0.75, y: c.y - u, width: u * 0.35, height: u * 2))
             tri([CGPoint(x: c.x - u * 1.1, y: c.y - u), CGPoint(x: c.x - u * 1.1, y: c.y + u), CGPoint(x: c.x + u * 0.6, y: c.y)])
         }
     }

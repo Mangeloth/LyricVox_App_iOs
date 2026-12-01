@@ -18,6 +18,12 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     private var timer: Timer?
     private var picking = false
     private var progressAlert: UIAlertController?
+    private let dataBox = UIStackView()
+    private let dataBtn = UIButton(type: .system)
+    private var lyricsH: NSLayoutConstraint?
+    private var dock: UIVisualEffectView?
+    private var dockBottom: NSLayoutConstraint?
+    private let dockH: CGFloat = 58
 
     init(id: Int) {
         self.id = id
@@ -89,8 +95,12 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.bg
+        let themed = ThemedBG(); themed.frame = view.bounds; themed.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(themed)
         title = "CANCIÓN"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Guardar", style: .done, target: self, action: #selector(saveTap))
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "⋯", style: .plain, target: self, action: #selector(moreTap(_:))),
+            UIBarButtonItem(title: "Guardar", style: .done, target: self, action: #selector(saveTap))
+        ]
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.keyboardDismissMode = .interactive
         scroll.alwaysBounceVertical = true
@@ -134,21 +144,31 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         mode.tintColor = Theme.acc
         mode.addTarget(self, action: #selector(changed), for: .valueChanged)
 
-        stack.addArrangedSubview(labeled("TÍTULO", fTitle))
-        stack.addArrangedSubview(labeled("ARTISTA", fArtist))
-        stack.addArrangedSubview(row([labeled("CARPETA", bFolder), labeled("TONO", bKey)]))
-        stack.addArrangedSubview(row([labeled("MODO", mode), labeled("BPM", fBpm)]))
-        stack.addArrangedSubview(row([labeled("DESFASE (s)", fOff), labeled("DURACIÓN (m:ss)", fDur)]))
-        stack.addArrangedSubview(labeled("NOTAS (capo, entrada, aviso a la banda…)", fNotes))
+        // Letra primero: título y artista arriba, los demás datos plegados, y las herramientas en la barra de cristal de abajo.
+        stack.addArrangedSubview(row([fTitle, fArtist]))
+        dataBtn.contentHorizontalAlignment = .left
+        dataBtn.titleLabel?.font = Theme.title(14, "SemiBold")
+        dataBtn.setTitleColor(Theme.text, for: .normal)
+        dataBtn.backgroundColor = Theme.cell
+        dataBtn.layer.cornerRadius = 12
+        dataBtn.layer.borderWidth = 1
+        dataBtn.layer.borderColor = Theme.line.cgColor
+        dataBtn.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        dataBtn.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        dataBtn.addTarget(self, action: #selector(toggleData), for: .touchUpInside)
+        stack.addArrangedSubview(dataBtn)
 
+        dataBox.axis = .vertical
+        dataBox.spacing = 12
+        dataBox.addArrangedSubview(row([labeled("CARPETA", bFolder), labeled("TONO", bKey)]))
+        dataBox.addArrangedSubview(row([labeled("MODO", mode), labeled("BPM", fBpm)]))
+        dataBox.addArrangedSubview(row([labeled("DESFASE (s)", fOff), labeled("DURACIÓN (m:ss)", fDur)]))
+        dataBox.addArrangedSubview(labeled("NOTAS (capo, entrada, aviso a la banda…)", fNotes))
         let hint = label("Los tiempos [mm:ss] de una letra de LRCLIB cuentan desde el inicio de la grabación (incluida la intro). Si tu banda empieza distinto, ajusta el desfase: positivo adelanta la letra, negativo la retrasa.")
         hint.font = Theme.body(12)
-        stack.addArrangedSubview(hint)
-        stack.addArrangedSubview(button("Primera línea al pulsar PLAY", #selector(noIntro)))
-        stack.addArrangedSubview(button("Buscar letra en LRCLIB…", #selector(searchLrc)))
-        stack.addArrangedSubview(button("Buscar BPM y tono…", #selector(searchMeta)))
-        stack.addArrangedSubview(button("Analizar audio (tono, BPM, acordes)…", #selector(analyzeAudio)))
-        stack.addArrangedSubview(button("Acordes…", #selector(toggleChords)))
+        dataBox.addArrangedSubview(hint)
+        dataBox.addArrangedSubview(button("Primera línea al pulsar PLAY", #selector(noIntro)))
+        stack.addArrangedSubview(dataBox)
 
         chordsBox.axis = .vertical
         chordsBox.spacing = 8
@@ -185,6 +205,7 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         stack.addArrangedSubview(sc)
         tvLyrics.font = UIFont(name: "Menlo", size: 15) ?? UIFont.systemFont(ofSize: 15)
         styleText(tvLyrics, h: 340)
+        lyricsH = tvLyrics.constraints.first { $0.firstAttribute == .height }
         stack.addArrangedSubview(tvLyrics)
         info.font = Theme.body(12)
         info.textColor = Theme.dim
@@ -194,13 +215,13 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         status.textColor = Theme.ok
         stack.addArrangedSubview(status)
 
-        stack.addArrangedSubview(button("Duplicar en otro tono…", #selector(dupKey)))
-        stack.addArrangedSubview(button("▶ Cargar en el escenario", #selector(toStage), primary: true))
-        stack.addArrangedSubview(button("Borrar canción", #selector(del), danger: true))
+        buildDock()
 
         NotificationCenter.default.addObserver(self, selector: #selector(kb(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(kb(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
         fill()
+        dataBox.isHidden = !(fTitle.text ?? "").isEmpty
+        updateSummary()
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
@@ -221,9 +242,88 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
 
     @objc private func kb(_ n: Notification) {
         guard let f = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
-        let h = n.name == UIResponder.keyboardWillHideNotification ? 0 : max(0, view.bounds.height - view.convert(f, from: nil).minY)
-        scroll.contentInset.bottom = h
-        scroll.scrollIndicatorInsets.bottom = h
+        let kbh = n.name == UIResponder.keyboardWillHideNotification ? 0 : max(0, view.bounds.height - view.convert(f, from: nil).minY)
+        let dur = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+        dockBottom?.constant = -(kbh > 0 ? kbh + 8 : view.safeAreaInsets.bottom + 8)
+        scroll.contentInset.bottom = (kbh > 0 ? kbh : 0) + dockH + 24
+        scroll.scrollIndicatorInsets.bottom = scroll.contentInset.bottom
+        UIView.animate(withDuration: dur) { self.view.layoutIfNeeded() }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // La letra ocupa lo que queda de pantalla debajo de título, datos y herramientas.
+        lyricsH?.constant = max(260, view.bounds.height - view.safeAreaInsets.top - 250)
+        if dock != nil, dockBottom?.constant == -8 || dockBottom?.constant == nil { dockBottom?.constant = -(view.safeAreaInsets.bottom + 8) }
+        if scroll.contentInset.bottom < dockH { scroll.contentInset.bottom = dockH + 24; scroll.scrollIndicatorInsets.bottom = dockH + 24 }
+    }
+
+    // MARK: barra de herramientas de cristal
+
+    private func buildDock() {
+        let blur = UIVisualEffectView(effect: UIBlurEffect(style: .dark))
+        blur.translatesAutoresizingMaskIntoConstraints = false
+        blur.clipsToBounds = true
+        switch Theme.th {
+        case "b": blur.layer.cornerRadius = 6; blur.layer.borderWidth = 1.5; blur.layer.borderColor = Theme.line.cgColor
+        case "c": blur.layer.cornerRadius = 0; blur.layer.borderWidth = 0
+        default: blur.layer.cornerRadius = 26; blur.layer.borderWidth = 1; blur.layer.borderColor = UIColor(white: 1, alpha: 0.16).cgColor
+        }
+        view.addSubview(blur)
+        let items: [(String, DockIcon.Kind, Selector)] = [("LETRA", .search, #selector(searchLrc)), ("BPM · TONO", .bpm, #selector(searchMeta)),
+                                                          ("AUDIO", .wave, #selector(analyzeAudio)), ("ACORDES", .chord, #selector(chordsTap))]
+        let st = UIStackView()
+        st.axis = .horizontal
+        st.distribution = .fillEqually
+        st.translatesAutoresizingMaskIntoConstraints = false
+        for it in items {
+            let b = DockBtn(title: it.0, kind: it.1)
+            b.addTarget(self, action: it.2, for: .touchUpInside)
+            st.addArrangedSubview(b)
+        }
+        blur.contentView.addSubview(st)
+        let bottom = blur.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8)
+        dockBottom = bottom
+        dock = blur
+        NSLayoutConstraint.activate([
+            blur.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            blur.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            blur.heightAnchor.constraint(equalToConstant: dockH),
+            bottom,
+            st.leadingAnchor.constraint(equalTo: blur.contentView.leadingAnchor, constant: 6),
+            st.trailingAnchor.constraint(equalTo: blur.contentView.trailingAnchor, constant: -6),
+            st.topAnchor.constraint(equalTo: blur.contentView.topAnchor),
+            st.bottomAnchor.constraint(equalTo: blur.contentView.bottomAnchor)
+        ])
+    }
+
+    @objc private func toggleData() {
+        UIView.animate(withDuration: 0.2) { self.dataBox.isHidden = !self.dataBox.isHidden }
+        updateSummary()
+    }
+
+    private func updateSummary() {
+        let s = song
+        let t = s.k + " · " + String(s.bpm) + " BPM · " + (s.mn == 1 ? "Menor" : "Mayor") + " · " + mmss(s.dur)
+        dataBtn.setTitle(t + "     " + (dataBox.isHidden ? "▾ DATOS" : "▴ DATOS"), for: .normal)
+    }
+
+    @objc private func chordsTap() {
+        view.endEditing(true)
+        toggleChords()
+        view.layoutIfNeeded()
+        if !chordsBox.isHidden { scroll.scrollRectToVisible(chordsBox.frame, animated: true) }
+    }
+
+    @objc private func moreTap(_ b: UIBarButtonItem) {
+        view.endEditing(true)
+        let a = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        a.addAction(UIAlertAction(title: "▶ Cargar en el escenario", style: .default, handler: { _ in self.toStage() }))
+        a.addAction(UIAlertAction(title: "Duplicar en otro tono…", style: .default, handler: { _ in self.dupKey() }))
+        a.addAction(UIAlertAction(title: "Borrar canción", style: .destructive, handler: { _ in self.del() }))
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.popoverPresentationController?.barButtonItem = b
+        present(a, animated: true, completion: nil)
     }
 
     // MARK: datos ↔ pantalla
@@ -284,6 +384,7 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     }
 
     private func updateInfo() {
+        updateSummary()
         let n = song.lineCount
         let ts = song.secs.reduce(0) { $0 + $1.l.filter { $0.ts != nil }.count }
         info.text = String(song.secs.count) + " secciones · " + String(n) + " líneas" + (ts > 0 ? " · " + String(ts) + " con tiempo" : "") + (song.ch.isEmpty ? "" : " · " + String(song.ch.count) + " acordes")
@@ -584,4 +685,64 @@ final class LrcPickVC: UITableViewController {
         if let p = a.popoverPresentationController, let cell = tableView.cellForRow(at: indexPath) { p.sourceView = cell; p.sourceRect = cell.bounds }
         present(a, animated: true, completion: nil)
     }
+}
+
+/// Iconos de la barra de herramientas, dibujados (no dependen de SF Symbols, que no existen en iOS 12).
+enum DockIcon {
+    enum Kind { case search, bpm, wave, chord }
+    static func image(_ k: Kind) -> UIImage {
+        let sz = CGSize(width: 24, height: 24)
+        let img = UIGraphicsImageRenderer(size: sz).image { _ in
+            UIColor.black.setStroke()
+            let p = UIBezierPath()
+            p.lineWidth = 2; p.lineCapStyle = .round; p.lineJoinStyle = .round
+            switch k {
+            case .search:
+                p.append(UIBezierPath(ovalIn: CGRect(x: 3, y: 3, width: 13, height: 13)))
+                p.move(to: CGPoint(x: 14, y: 14)); p.addLine(to: CGPoint(x: 21, y: 21))
+            case .bpm:
+                p.move(to: CGPoint(x: 6, y: 21)); p.addLine(to: CGPoint(x: 18, y: 21)); p.addLine(to: CGPoint(x: 15, y: 3)); p.addLine(to: CGPoint(x: 9, y: 3)); p.close()
+                p.move(to: CGPoint(x: 12, y: 17)); p.addLine(to: CGPoint(x: 16.5, y: 7))
+            case .wave:
+                let hs: [CGFloat] = [4, 12, 18, 10, 6]
+                for (i, h) in hs.enumerated() { let x = 3 + CGFloat(i) * 4.5; p.move(to: CGPoint(x: x, y: 12 - h / 2)); p.addLine(to: CGPoint(x: x, y: 12 + h / 2)) }
+            case .chord:
+                for x in [5, 12, 19] as [CGFloat] { p.move(to: CGPoint(x: x, y: 3)); p.addLine(to: CGPoint(x: x, y: 21)) }
+                for y in [8, 15] as [CGFloat] { p.move(to: CGPoint(x: 3, y: y)); p.addLine(to: CGPoint(x: 21, y: y)) }
+            }
+            p.stroke()
+        }
+        return img.withRenderingMode(.alwaysTemplate)
+    }
+}
+
+final class DockBtn: UIControl {
+    private let icon = UIImageView()
+    private let lab = UILabel()
+    init(title: String, kind: DockIcon.Kind) {
+        super.init(frame: .zero)
+        icon.image = DockIcon.image(kind)
+        icon.tintColor = Theme.acc
+        icon.contentMode = .center
+        lab.text = title
+        lab.font = Theme.title(10, "SemiBold")
+        lab.textColor = Theme.acc
+        lab.textAlignment = .center
+        lab.adjustsFontSizeToFitWidth = true
+        lab.minimumScaleFactor = 0.7
+        let st = UIStackView(arrangedSubviews: [icon, lab])
+        st.axis = .vertical
+        st.spacing = 2
+        st.alignment = .fill
+        st.isUserInteractionEnabled = false
+        st.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(st)
+        NSLayoutConstraint.activate([
+            st.centerYAnchor.constraint(equalTo: centerYAnchor),
+            st.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            st.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2)
+        ])
+    }
+    required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) no se usa") }
+    override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.5 : 1 } }
 }
