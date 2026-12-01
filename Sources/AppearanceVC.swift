@@ -15,8 +15,8 @@ enum Help {
 extension UIViewController {
     func showHelp(_ k: String) {
         let h = Help.texts[k] ?? Help.texts["guia"]!
-        let a = UIAlertController(title: h.0, message: h.1, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "ENTENDIDO", style: .default, handler: nil))
+        let a = DAlert(title: h.0, message: h.1, preferredStyle: .alert)
+        a.addAction(DAction(title: "ENTENDIDO", style: .default, handler: nil))
         present(a, animated: true, completion: nil)
     }
 }
@@ -228,14 +228,14 @@ final class AppearanceVC: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         let row = secs[indexPath.section].rows[indexPath.row]
         if case .choice(let opts, let get, let set) = row.kind {
-            let a = UIAlertController(title: row.title, message: nil, preferredStyle: .actionSheet)
+            let a = DAlert(title: row.title, message: nil, preferredStyle: .actionSheet)
             for (i, o) in opts.enumerated() {
-                a.addAction(UIAlertAction(title: (i == get() ? "✓ " : "") + o, style: .default, handler: { _ in
+                a.addAction(DAction(title: (i == get() ? "✓ " : "") + o, style: .default, handler: { _ in
                     set(i)
                     self.tableView.reloadRows(at: [indexPath], with: .none)
                 }))
             }
-            a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+            a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
             if let p = a.popoverPresentationController, let cell = tableView.cellForRow(at: indexPath) {
                 p.sourceView = cell; p.sourceRect = cell.bounds
             }

@@ -45,27 +45,27 @@ final class FilePicker: NSObject, UIDocumentPickerDelegate {
 
 extension UIViewController {
     func toast(_ title: String, _ msg: String? = nil) {
-        let a = UIAlertController(title: title, message: msg, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+        let a = DAlert(title: title, message: msg, preferredStyle: .alert)
+        a.addAction(DAction(title: "OK", style: .default, handler: nil))
         present(a, animated: true, completion: nil)
     }
 
     func ask(_ title: String, _ msg: String?, ok: String, destructive: Bool = false, _ go: @escaping () -> Void) {
-        let a = UIAlertController(title: title, message: msg, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
-        a.addAction(UIAlertAction(title: ok, style: destructive ? .destructive : .default, handler: { _ in go() }))
+        let a = DAlert(title: title, message: msg, preferredStyle: .alert)
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: ok, style: destructive ? .destructive : .default, handler: { _ in go() }))
         present(a, animated: true, completion: nil)
     }
 
     func askText(_ title: String, _ placeholder: String, initial: String = "", ok: String = "Aceptar", _ go: @escaping (String) -> Void) {
-        let a = UIAlertController(title: title, message: nil, preferredStyle: .alert)
+        let a = DAlert(title: title, message: nil, preferredStyle: .alert)
         a.addTextField { tf in
             tf.placeholder = placeholder
             tf.text = initial
             tf.autocapitalizationType = .allCharacters
         }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
-        a.addAction(UIAlertAction(title: ok, style: .default, handler: { _ in
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: ok, style: .default, handler: { _ in
             let t = (a.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespaces)
             if !t.isEmpty { go(t) }
         }))
@@ -74,7 +74,7 @@ extension UIViewController {
 
     /// Pide un texto tal cual (sin pasarlo a mayúsculas); `secure` oculta lo escrito (PIN, claves).
     func askRaw(_ title: String, _ message: String?, placeholder: String, initial: String = "", keyboard: UIKeyboardType = .default, _ go: @escaping (String) -> Void) {
-        let a = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        let a = DAlert(title: title, message: message, preferredStyle: .alert)
         a.addTextField { tf in
             tf.placeholder = placeholder
             tf.text = initial
@@ -82,8 +82,8 @@ extension UIViewController {
             tf.autocapitalizationType = .none
             tf.autocorrectionType = .no
         }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
-        a.addAction(UIAlertAction(title: "Guardar", style: .default, handler: { _ in go((a.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespaces)) }))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Guardar", style: .default, handler: { _ in go((a.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespaces)) }))
         present(a, animated: true, completion: nil)
     }
 

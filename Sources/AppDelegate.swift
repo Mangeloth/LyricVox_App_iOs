@@ -59,8 +59,8 @@ final class RootTabs: UITabBarController {
     @objc private func linked() {
         dismiss(animated: false, completion: nil)
         selectedIndex = 0
-        let a = UIAlertController(title: "✓ ENLACE ESTABLECIDO", message: "LyricVox ya puede ser controlado desde WearVox.", preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+        let a = DAlert(title: "✓ ENLACE ESTABLECIDO", message: "LyricVox ya puede ser controlado desde WearVox.", preferredStyle: .alert)
+        a.addAction(DAction(title: "OK", style: .default, handler: nil))
         present(a, animated: true, completion: nil)
     }
 }

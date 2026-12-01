@@ -168,9 +168,9 @@ final class SongListVC: UIViewController, UITableViewDataSource, UITableViewDele
     }
 
     @objc private func pickSort(_ b: UIBarButtonItem) {
-        let a = UIAlertController(title: "Ordenar por", message: nil, preferredStyle: .actionSheet)
+        let a = DAlert(title: "Ordenar por", message: nil, preferredStyle: .actionSheet)
         for s in sorts {
-            a.addAction(UIAlertAction(title: (s.key == sortKey ? "✓ " : "") + s.name, style: .default, handler: { _ in
+            a.addAction(DAction(title: (s.key == sortKey ? "✓ " : "") + s.name, style: .default, handler: { _ in
                 self.sortKey = s.key
                 self.reordering = false
                 self.table.setEditing(false, animated: false)
@@ -179,7 +179,7 @@ final class SongListVC: UIViewController, UITableViewDataSource, UITableViewDele
                 self.rebuild()
             }))
         }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.barButtonItem = b
         present(a, animated: true, completion: nil)
     }
@@ -200,20 +200,20 @@ final class SongListVC: UIViewController, UITableViewDataSource, UITableViewDele
     }
 
     private func chooseFolder(for ids: [Int]) {
-        let a = UIAlertController(title: "Mover a…", message: nil, preferredStyle: .actionSheet)
+        let a = DAlert(title: "Mover a…", message: nil, preferredStyle: .actionSheet)
         for f in Store.shared.lib.fol {
-            a.addAction(UIAlertAction(title: "📁 " + f, style: .default, handler: { _ in
+            a.addAction(DAction(title: "📁 " + f, style: .default, handler: { _ in
                 Store.shared.move(ids, to: f)
                 if self.table.isEditing { self.endSelect() }
             }))
         }
-        a.addAction(UIAlertAction(title: "＋ Nueva carpeta…", style: .default, handler: { _ in
+        a.addAction(DAction(title: "＋ Nueva carpeta…", style: .default, handler: { _ in
             self.askText("Nueva carpeta", "Nombre de la carpeta") { n in
                 Store.shared.move(ids, to: n.uppercased())
                 if self.table.isEditing { self.endSelect() }
             }
         }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         if let p = a.popoverPresentationController {
             p.sourceView = view
             p.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 60, width: 1, height: 1)

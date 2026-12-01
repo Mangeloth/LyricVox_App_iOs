@@ -112,10 +112,10 @@ final class LibraryVC: UITableViewController, UISearchResultsUpdating {
     }
 
     @objc private func more(_ b: UIBarButtonItem) {
-        let a = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        a.addAction(UIAlertAction(title: "Importar archivo…", style: .default, handler: { _ in self.importFromFiles() }))
-        a.addAction(UIAlertAction(title: "Cargar canción de ejemplo", style: .default, handler: { _ in Store.shared.addDemo() }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        let a = DAlert(title: nil, message: nil, preferredStyle: .actionSheet)
+        a.addAction(DAction(title: "Importar archivo…", style: .default, handler: { _ in self.importFromFiles() }))
+        a.addAction(DAction(title: "Cargar canción de ejemplo", style: .default, handler: { _ in Store.shared.addDemo() }))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.barButtonItem = b
         present(a, animated: true, completion: nil)
     }
@@ -261,13 +261,13 @@ extension UIViewController {
 
     /// Menú ＋ dentro de una carpeta: canción nueva o pegar letra.
     func presentNewSongMenu(folder: String?, from b: UIBarButtonItem) {
-        let a = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        a.addAction(UIAlertAction(title: "Nueva canción", style: .default, handler: { _ in
+        let a = DAlert(title: nil, message: nil, preferredStyle: .actionSheet)
+        a.addAction(DAction(title: "Nueva canción", style: .default, handler: { _ in
             let s = Store.shared.newSong(folder: folder)
             self.navigationController?.pushViewController(SongEditorVC(id: s.id), animated: true)
         }))
-        a.addAction(UIAlertAction(title: "Pegar letra…", style: .default, handler: { _ in self.startPaste(folder: folder) }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Pegar letra…", style: .default, handler: { _ in self.startPaste(folder: folder) }))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.barButtonItem = b
         present(a, animated: true, completion: nil)
     }

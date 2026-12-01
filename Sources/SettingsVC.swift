@@ -295,14 +295,14 @@ final class ReviewVC: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let it = result.review[indexPath.row]
-        let a = UIAlertController(title: it.title, message: it.detail, preferredStyle: .actionSheet)
+        let a = DAlert(title: it.title, message: it.detail, preferredStyle: .actionSheet)
         for o in it.options {
-            a.addAction(UIAlertAction(title: (choices[it.key] == o.value ? "✓ " : "") + o.label, style: .default, handler: { _ in
+            a.addAction(DAction(title: (choices[it.key] == o.value ? "✓ " : "") + o.label, style: .default, handler: { _ in
                 self.choices[it.key] = o.value
                 self.tableView.reloadRows(at: [indexPath], with: .none)
             }))
         }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         if let p = a.popoverPresentationController, let cell = tableView.cellForRow(at: indexPath) { p.sourceView = cell; p.sourceRect = cell.bounds }
         present(a, animated: true, completion: nil)
     }

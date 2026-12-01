@@ -23,6 +23,12 @@ App 100 % nativa (Swift + UIKit), sin páginas web. Misma identidad visual (negr
 
 La biblioteca nativa es independiente de la app web: para pasar canciones entre una y otra se usa el archivo de intercambio (Exportar / Importar).
 
+## 0.4.6 · Diálogos propios al estilo StageVox
+- `Dlg.swift`: `DAlert`/`DAction` sustituyen a `UIAlertController`/`UIAlertAction` en toda la app (avisos, confirmaciones, pedir texto, listas que antes eran hojas de acción, «buscando…/analizando…»). Misma API, así que la lógica de las pantallas no cambió.
+- Lenguaje de las ventanas (i) de StageVox: vidrio oscuro cálido, borde de acento, título en acento con mayúsculas espaciadas, botones de solo contorno (gris neutro, acento principal, rojo peligro). Escenario = esquinas redondeadas con halo; Panel = casi rectas; Minimal = rectas con filete fino.
+- El teclado empuja la tarjeta; tocar fuera cierra (menos «trabajando…»); anillo de progreso dibujado (sin SF Symbols, iOS 12).
+- Sin compilar todavía (Swift): primera revisión en GitHub Actions.
+
 ## 0.4.5 · Arreglo de compilación
 - 0.4.4 no compilaba: al reescribir `AppDelegate.swift` se perdió la clase `RootTabs` (error «cannot find RootTabs in scope» en GitHub Actions). Restaurada tal cual estaba en 0.4.3.
 

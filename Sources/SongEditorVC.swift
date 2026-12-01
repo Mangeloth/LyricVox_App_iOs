@@ -17,7 +17,7 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     private var lyricsDirty = false
     private var timer: Timer?
     private var picking = false
-    private var progressAlert: UIAlertController?
+    private var progressAlert: DAlert?
     private let dataBox = UIStackView()
     private let dataBtn = UIButton(type: .system)
     private var lyricsH: NSLayoutConstraint?
@@ -317,11 +317,11 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
 
     @objc private func moreTap(_ b: UIBarButtonItem) {
         view.endEditing(true)
-        let a = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        a.addAction(UIAlertAction(title: "▶ Cargar en el escenario", style: .default, handler: { _ in self.toStage() }))
-        a.addAction(UIAlertAction(title: "Duplicar en otro tono…", style: .default, handler: { _ in self.dupKey() }))
-        a.addAction(UIAlertAction(title: "Borrar canción", style: .destructive, handler: { _ in self.del() }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        let a = DAlert(title: nil, message: nil, preferredStyle: .actionSheet)
+        a.addAction(DAction(title: "▶ Cargar en el escenario", style: .default, handler: { _ in self.toStage() }))
+        a.addAction(DAction(title: "Duplicar en otro tono…", style: .default, handler: { _ in self.dupKey() }))
+        a.addAction(DAction(title: "Borrar canción", style: .destructive, handler: { _ in self.del() }))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.barButtonItem = b
         present(a, animated: true, completion: nil)
     }
@@ -413,22 +413,22 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
 
     @objc private func pickFolder() {
         view.endEditing(true)
-        let a = UIAlertController(title: "Carpeta", message: nil, preferredStyle: .actionSheet)
+        let a = DAlert(title: "Carpeta", message: nil, preferredStyle: .actionSheet)
         for f in Store.shared.lib.fol {
-            a.addAction(UIAlertAction(title: (f == song.f ? "✓ " : "") + f, style: .default, handler: { _ in
+            a.addAction(DAction(title: (f == song.f ? "✓ " : "") + f, style: .default, handler: { _ in
                 self.song.f = f
                 self.bFolder.setTitle("📁 " + f, for: .normal)
                 self.changed()
             }))
         }
-        a.addAction(UIAlertAction(title: "＋ Nueva carpeta…", style: .default, handler: { _ in
+        a.addAction(DAction(title: "＋ Nueva carpeta…", style: .default, handler: { _ in
             self.askText("Nueva carpeta", "Nombre de la carpeta") { n in
                 self.song.f = n.uppercased()
                 self.bFolder.setTitle("📁 " + self.song.f, for: .normal)
                 self.changed()
             }
         }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.sourceView = bFolder
         a.popoverPresentationController?.sourceRect = bFolder.bounds
         present(a, animated: true, completion: nil)
@@ -436,15 +436,15 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
 
     @objc private func pickKey() {
         view.endEditing(true)
-        let a = UIAlertController(title: "Tono", message: nil, preferredStyle: .actionSheet)
+        let a = DAlert(title: "Tono", message: nil, preferredStyle: .actionSheet)
         for k in KEYS {
-            a.addAction(UIAlertAction(title: (k == song.k ? "✓ " : "") + k, style: .default, handler: { _ in
+            a.addAction(DAction(title: (k == song.k ? "✓ " : "") + k, style: .default, handler: { _ in
                 self.song.k = k
                 self.bKey.setTitle(k, for: .normal)
                 self.changed()
             }))
         }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.sourceView = bKey
         a.popoverPresentationController?.sourceRect = bKey.bounds
         present(a, animated: true, completion: nil)
@@ -504,15 +504,15 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     @objc private func dupKey() {
         view.endEditing(true)
         persist()
-        let a = UIAlertController(title: "Duplicar en otro tono", message: "Se crea una copia con los acordes transpuestos.", preferredStyle: .actionSheet)
+        let a = DAlert(title: "Duplicar en otro tono", message: "Se crea una copia con los acordes transpuestos.", preferredStyle: .actionSheet)
         for k in KEYS {
-            a.addAction(UIAlertAction(title: k + (song.mn == 1 ? "m" : ""), style: .default, handler: { _ in
+            a.addAction(DAction(title: k + (song.mn == 1 ? "m" : ""), style: .default, handler: { _ in
                 if let c = Store.shared.duplicate(self.id, key: k, minor: self.song.mn) {
                     self.toast("Copia creada", c.t)
                 }
             }))
         }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.sourceView = view
         a.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 80, width: 1, height: 1)
         present(a, animated: true, completion: nil)
@@ -546,7 +546,7 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         collect()
         let t = song.t == "SIN TÍTULO" ? "" : song.t
         if t.isEmpty && song.a.isEmpty { toast("Escribe el título o el artista primero"); return }
-        let a = UIAlertController(title: "Buscando en LRCLIB…", message: nil, preferredStyle: .alert)
+        let a = DAlert(title: "Buscando en LRCLIB…", message: nil, preferredStyle: .alert)
         present(a, animated: true, completion: nil)
         Online.lrclib(title: t, artist: song.a) { res, err in
             a.dismiss(animated: true) {
@@ -574,22 +574,22 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         collect()
         let t = song.t == "SIN TÍTULO" ? "" : song.t
         if t.isEmpty { toast("Escribe el título primero"); return }
-        let a = UIAlertController(title: "Buscando BPM y tono…", message: nil, preferredStyle: .alert)
+        let a = DAlert(title: "Buscando BPM y tono…", message: nil, preferredStyle: .alert)
         present(a, animated: true, completion: nil)
         Online.meta(title: t, artist: song.a) { res, notes in
             a.dismiss(animated: true) {
-                let sheet = UIAlertController(title: res.isEmpty ? "Sin resultados" : "Elige qué aplicar", message: (notes + ["Son datos aproximados: confirma a oído." + (Prefs.gsb.isEmpty ? " Para el tono pega tu clave de GetSongBPM en Ajustes." : "")]).joined(separator: "\n"), preferredStyle: .actionSheet)
+                let sheet = DAlert(title: res.isEmpty ? "Sin resultados" : "Elige qué aplicar", message: (notes + ["Son datos aproximados: confirma a oído." + (Prefs.gsb.isEmpty ? " Para el tono pega tu clave de GetSongBPM en Ajustes." : "")]).joined(separator: "\n"), preferredStyle: .actionSheet)
                 for r in res where r.bpm > 0 || r.k != nil {
                     var d = r.source + ": "
                     if r.bpm > 0 { d += String(r.bpm) + " BPM" }
                     if let k = r.k { d += (r.bpm > 0 ? " · " : "") + k + (r.mn == 1 ? "m" : "") }
-                    sheet.addAction(UIAlertAction(title: d, style: .default, handler: { _ in
+                    sheet.addAction(DAction(title: d, style: .default, handler: { _ in
                         if r.bpm > 0 { self.fBpm.text = String(max(40, min(240, r.bpm))) }
                         if let k = r.k { self.song.k = k; self.mode.selectedSegmentIndex = r.mn; self.bKey.setTitle(k, for: .normal) }
                         self.persist()
                     }))
                 }
-                sheet.addAction(UIAlertAction(title: "Cerrar", style: .cancel, handler: nil))
+                sheet.addAction(DAction(title: "Cerrar", style: .cancel, handler: nil))
                 sheet.popoverPresentationController?.sourceView = self.view
                 sheet.popoverPresentationController?.sourceRect = CGRect(x: self.view.bounds.midX, y: self.view.bounds.maxY - 80, width: 1, height: 1)
                 self.present(sheet, animated: true, completion: nil)
@@ -610,7 +610,7 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard picking, let u = urls.first else { return }
         picking = false
-        let a = UIAlertController(title: "Analizando…", message: "Leyendo el audio", preferredStyle: .alert)
+        let a = DAlert(title: "Analizando…", message: "Leyendo el audio", preferredStyle: .alert)
         progressAlert = a
         present(a, animated: true, completion: nil)
         Analyzer.analyze(url: u, progress: { pr, what in
@@ -623,9 +623,9 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
                 let rel = r.mn == 1 ? K[((K.firstIndex(of: r.k) ?? 0) + 3) % 12] + " mayor" : K[((K.firstIndex(of: r.k) ?? 0) + 9) % 12] + " menor"
                 let n = r.chords.filter { $0.c != "N" }.count
                 let msg = (r.bpm > 0 ? String(format: "%.1f BPM", r.bpm) : "sin BPM") + "\nTono parecido: " + rel + " (misma armadura)\nAfinación " + String(r.tuneCents) + " cents · " + String(n) + " cambios de acorde · " + tFmt(r.dur) + "\n\nEs una estimación: revisa los acordes a oído."
-                let s = UIAlertController(title: kn, message: msg, preferredStyle: .alert)
-                s.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
-                s.addAction(UIAlertAction(title: "Aplicar todo", style: .default, handler: { _ in
+                let s = DAlert(title: kn, message: msg, preferredStyle: .alert)
+                s.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
+                s.addAction(DAction(title: "Aplicar todo", style: .default, handler: { _ in
                     self.song.k = r.k
                     self.mode.selectedSegmentIndex = r.mn
                     self.bKey.setTitle(r.k, for: .normal)
@@ -678,10 +678,10 @@ final class LrcPickVC: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         let r = results[indexPath.row]
         if r.sync.isEmpty { pick(r, false); return }
-        let a = UIAlertController(title: r.t, message: "¿Con tiempos para que avance sola, o solo el texto?", preferredStyle: .actionSheet)
-        a.addAction(UIAlertAction(title: "Con tiempos (sincronizada)", style: .default, handler: { _ in self.pick(r, true) }))
-        if !r.plain.isEmpty { a.addAction(UIAlertAction(title: "Solo el texto", style: .default, handler: { _ in self.pick(r, false) })) }
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        let a = DAlert(title: r.t, message: "¿Con tiempos para que avance sola, o solo el texto?", preferredStyle: .actionSheet)
+        a.addAction(DAction(title: "Con tiempos (sincronizada)", style: .default, handler: { _ in self.pick(r, true) }))
+        if !r.plain.isEmpty { a.addAction(DAction(title: "Solo el texto", style: .default, handler: { _ in self.pick(r, false) })) }
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         if let p = a.popoverPresentationController, let cell = tableView.cellForRow(at: indexPath) { p.sourceView = cell; p.sourceRect = cell.bounds }
         present(a, animated: true, completion: nil)
     }

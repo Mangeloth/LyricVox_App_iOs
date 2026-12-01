@@ -62,24 +62,24 @@ final class SetDetailVC: UIViewController, UITableViewDataSource, UITableViewDel
 
     @objc private func more(_ b: UIBarButtonItem) {
         guard let s = curSet else { return }
-        let a = UIAlertController(title: s.n, message: nil, preferredStyle: .actionSheet)
-        a.addAction(UIAlertAction(title: Store.shared.lib.act == s.id ? "● En escenario · ir al Escenario" : "▶ Al escenario", style: .default, handler: { _ in
+        let a = DAlert(title: s.n, message: nil, preferredStyle: .actionSheet)
+        a.addAction(DAction(title: Store.shared.lib.act == s.id ? "● En escenario · ir al Escenario" : "▶ Al escenario", style: .default, handler: { _ in
             Store.shared.activate(s.id)
             self.tabBarController?.selectedIndex = 0
         }))
-        a.addAction(UIAlertAction(title: "Datos del evento…", style: .default, handler: { _ in
+        a.addAction(DAction(title: "Datos del evento…", style: .default, handler: { _ in
             self.navigationController?.pushViewController(SetInfoVC(setId: s.id), animated: true)
         }))
-        a.addAction(UIAlertAction(title: "Cambiar nombre…", style: .default, handler: { _ in
+        a.addAction(DAction(title: "Cambiar nombre…", style: .default, handler: { _ in
             if self.locked { self.toast("El setlist tiene candado"); return }
             self.askText("Nombre del setlist", "Nombre", initial: s.n) { n in Store.shared.mutateSet(s.id) { $0.n = n.uppercased() } }
         }))
-        a.addAction(UIAlertAction(title: s.lk == 1 ? "Quitar candado" : "Poner candado", style: .default, handler: { _ in
+        a.addAction(DAction(title: s.lk == 1 ? "Quitar candado" : "Poner candado", style: .default, handler: { _ in
             Store.shared.mutateSet(s.id) { $0.lk = $0.lk == 1 ? 0 : 1 }
             if self.table.isEditing { self.table.setEditing(false, animated: false) }
         }))
-        a.addAction(UIAlertAction(title: "Copiar setlist", style: .default, handler: { _ in Store.shared.copySet(s.id); self.toast("Copia creada") }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Copiar setlist", style: .default, handler: { _ in Store.shared.copySet(s.id); self.toast("Copia creada") }))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         a.popoverPresentationController?.barButtonItem = b
         present(a, animated: true, completion: nil)
     }
@@ -128,16 +128,16 @@ final class SetDetailVC: UIViewController, UITableViewDataSource, UITableViewDel
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let s = items[indexPath.row]
-        let a = UIAlertController(title: s.t, message: nil, preferredStyle: .actionSheet)
-        a.addAction(UIAlertAction(title: "Cargar en el escenario", style: .default, handler: { _ in
+        let a = DAlert(title: s.t, message: nil, preferredStyle: .actionSheet)
+        a.addAction(DAction(title: "Cargar en el escenario", style: .default, handler: { _ in
             Store.shared.activate(self.setId)
             Store.shared.setCurrent(s.id)
             self.tabBarController?.selectedIndex = 0
         }))
-        a.addAction(UIAlertAction(title: "Abrir para editar", style: .default, handler: { _ in
+        a.addAction(DAction(title: "Abrir para editar", style: .default, handler: { _ in
             self.navigationController?.pushViewController(SongEditorVC(id: s.id), animated: true)
         }))
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        a.addAction(DAction(title: "Cancelar", style: .cancel, handler: nil))
         if let p = a.popoverPresentationController, let cell = tableView.cellForRow(at: indexPath) { p.sourceView = cell; p.sourceRect = cell.bounds }
         present(a, animated: true, completion: nil)
     }
