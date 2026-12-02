@@ -242,7 +242,7 @@ final class StageVC: UIViewController {
         case "c": btnAa.backgroundColor = UIColor.clear; btnAa.layer.cornerRadius = 0; btnAa.layer.borderWidth = 0
         default: btnAa.backgroundColor = UIColor(white: 1, alpha: 0.14); btnAa.layer.cornerRadius = 10; btnAa.layer.borderWidth = 0
         }
-        fx.glow = Prefs.cutLight; fx.beatOn = Prefs.cutBeat; fx.waveOn = Prefs.cutSec; fx.lite = Prefs.lite; fx.accent = accent
+        fx.cfg = Prefs.cutCfg; fx.glow = Prefs.cutLight; fx.waveOn = Prefs.cutSec; fx.lite = Prefs.lite; fx.accent = accent
         view.setNeedsLayout()
     }
 
@@ -323,12 +323,18 @@ final class StageVC: UIViewController {
         if let c = eng.countdown() {
             if c.n != cdShown { cdShown = c.n; cdNum.text = String(c.n); cdTxt.text = c.label; cdTxt.textColor = accent; fromCut() }
             cdBox.isHidden = false
+            fx.count(c.n, total: 4)
             secL.alpha = 0
-        } else if !cdBox.isHidden { cdBox.isHidden = true; cdShown = -2; secL.alpha = 1 }
+        } else {
+            fx.count(0, total: 4)
+            if !cdBox.isHidden { cdBox.isHidden = true; cdShown = -2; secL.alpha = 1 }
+        }
+        fx.playing = eng.playing
         // metrónomo
         if let b = eng.newBeat() {
-            let acc = b % 4 == 0
-            fx.pulse(strong: acc, beat: eng.beat)
+            let bpb = Prefs.cutCfg.beats
+            let acc = b % bpb == 0
+            fx.beat(pos: b % bpb, beats: bpb, sec: eng.beat)
             if vw.mt == 2 || vw.mt == 3 { Metronome.shared.click(accent: acc) }
             if vw.mt == 4 && acc { Metronome.shared.vibrate() }
             if vw.mt == 1 || vw.mt == 3 {
@@ -599,8 +605,10 @@ final class StageVC: UIViewController {
         let m: CGFloat = 16
         let left = max(ins.left, 0) + m, right = b.width - max(ins.right, 0) - m
         fx.frame = b
-        let cut = Cutout.rect(in: b, safe: ins)
+        let rot = Cutout.currentRot()
+        let cut = Cutout.resolve(Prefs.cutCfg, sys: Cutout.rect(in: b, safe: ins), rot: rot, W: b.width, H: b.height)
         cutR = cut
+        fx.rot = rot
         fx.cut = cut
         let bw: CGFloat = 46, bh: CGFloat = 34
         let btnLeft = right - bw

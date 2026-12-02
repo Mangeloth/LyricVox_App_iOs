@@ -167,6 +167,22 @@ enum Prefs {
         get { return d.integer(forKey: "lv.halody") }
         set { d.set(newValue, forKey: "lv.halody"); NotificationCenter.default.post(name: .prefsChanged, object: nil) }
     }
+    private static var ccCache: CutCfg?
+    /// Forma, posición y aro del recorte (Ajustes › Recorte › Editar). Lo ya guardado como «pulso» sigue igual.
+    static var cutCfg: CutCfg {
+        get {
+            if let c = ccCache { return c }
+            var c = CutCfg()
+            if let s = d.data(forKey: "lv.cutcfg"), let v = try? JSONDecoder().decode(CutCfg.self, from: s) { c = v } else { c.cmode = cutBeat ? 1 : 0 }
+            ccCache = c
+            return c
+        }
+        set {
+            ccCache = newValue
+            if let s = try? JSONEncoder().encode(newValue) { d.set(s, forKey: "lv.cutcfg") }
+            NotificationCenter.default.post(name: .prefsChanged, object: nil)
+        }
+    }
     static var cutEntra: Bool {
         get { return d.object(forKey: "lv.centra") == nil ? true : d.bool(forKey: "lv.centra") }
         set { d.set(newValue, forKey: "lv.centra"); NotificationCenter.default.post(name: .prefsChanged, object: nil) }

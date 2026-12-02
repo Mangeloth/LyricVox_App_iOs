@@ -23,6 +23,16 @@ App 100 % nativa (Swift + UIKit), sin páginas web. Misma identidad visual (negr
 
 La biblioteca nativa es independiente de la app web: para pasar canciones entre una y otra se usa el archivo de intercambio (Exportar / Importar).
 
+## 0.5.1 · «A lo largo» en pt
+- El slider «A lo largo» del editor de recorte ahora va en dp (en iOS, pt), igual que distancia al borde, ancho, alto, separación y grosor; antes estaba en %. Lo ya guardado se conserva igual (internamente sigue siendo la misma posición).
+
+## 0.5.0 · Editor de recorte y contador circular
+- Apariencia › Recorte › «Editar recorte…»: menú con scroll en el 80 % de la pantalla y franja viva del 20 % junto a la cámara (arrastra el aro con el dedo).
+- Formas: Automático (aproximado con las zonas seguras: iOS no da la forma real), Círculo, Gota, Isla, Renglón, Notch. Sliders con botones − / + (mantener pulsado repite). Medidas por orientación; en iPhone sin recorte o en horizontal, zona virtual.
+- Aro: Apagado / Solo pulso / Solo contador / Ambos; 2–8 tiempos por compás, se llena 1‑2‑3‑4 o un tiempo a la vez, intensidad, acento o blanco. La cuenta ENTRA usa el mismo aro.
+- El acento del metrónomo sigue los tiempos por compás elegidos (4 por defecto).
+- Sin compilar ni probar: este código Swift no se pudo compilar aquí; si falla, mándame `build.log`.
+
 ## 0.4.6 · Diálogos propios al estilo StageVox
 - `Dlg.swift`: `DAlert`/`DAction` sustituyen a `UIAlertController`/`UIAlertAction` en toda la app (avisos, confirmaciones, pedir texto, listas que antes eran hojas de acción, «buscando…/analizando…»). Misma API, así que la lógica de las pantallas no cambió.
 - Lenguaje de las ventanas (i) de StageVox: vidrio oscuro cálido, borde de acento, título en acento con mayúsculas espaciadas, botones de solo contorno (gris neutro, acento principal, rojo peligro). Escenario = esquinas redondeadas con halo; Panel = casi rectas; Minimal = rectas con filete fino.

@@ -31,6 +31,7 @@ final class AppearanceVC: UITableViewController {
         case choice([String], () -> Int, (Int) -> Void)
         case swatches
         case info(String)
+        case action(() -> Void)
     }
     private struct Row { var title: String; var kind: Kind }
     private struct Sec { var title: String; var help: String?; var rows: [Row] }
@@ -98,14 +99,12 @@ final class AppearanceVC: UITableViewController {
                 Row(title: "Integrar el encabezado con el recorte", kind: .toggle({ Prefs.cutFit }, { v in Prefs.cutFit = v })),
                 Row(title: "Fondo animado nace del recorte", kind: .toggle({ Prefs.cutBg }, { v in Prefs.cutBg = v })),
                 Row(title: "Luz que sale del recorte", kind: .toggle({ Prefs.cutLight }, { v in Prefs.cutLight = v })),
-                Row(title: "Pulso con el compás", kind: .toggle({ Prefs.cutBeat }, { v in Prefs.cutBeat = v })),
                 Row(title: "Onda al cambiar de sección", kind: .toggle({ Prefs.cutSec }, { v in Prefs.cutSec = v })),
                 Row(title: "Número «ENTRA» en el recorte", kind: .toggle({ Prefs.cutEntra }, { v in Prefs.cutEntra = v })),
                 Row(title: "Ritmo del conteo ENTRA", kind: .segment(["Cada tiempo", "Cada 2"], { Prefs.cdStep == 1 ? 0 : 1 }, { v in Prefs.cdStep = v == 0 ? 1 : 2 })),
-                Row(title: "Tamaño del halo", kind: .slider(30, 120, { Float(Prefs.haloSz) }, { v in Prefs.haloSz = Int(v) })),
-                Row(title: "Halo: mover ← →", kind: .slider(-40, 40, { Float(Prefs.haloDx) }, { v in Prefs.haloDx = Int(v) })),
-                Row(title: "Halo: mover ↑ ↓", kind: .slider(-40, 40, { Float(Prefs.haloDy) }, { v in Prefs.haloDy = Int(v) })),
-                Row(title: "Solo con recorte arriba", kind: .info("En modo ligero queda solo la luz fija. Los pulsos necesitan el metrónomo activo."))
+                Row(title: "Forma y aro actuales", kind: .info(CutCfg.names[Prefs.cutCfg.mode] + " · " + CutCfg.modes[Prefs.cutCfg.cmode])),
+                Row(title: "Editar recorte…  (forma, posición, pulso y contador)", kind: .action({ [weak self] in self?.navigationController?.pushViewController(CutoutEditorVC(), animated: true) })),
+                Row(title: "Solo con recorte arriba", kind: .info("Sin recorte físico el editor crea una zona virtual. En modo ligero queda solo la luz fija."))
             ]),
             Sec(title: "RENDIMIENTO", help: "perf", rows: [
                 Row(title: "Modo ligero", kind: .choice(["Automático", "Siempre", "Nunca"], { ["auto", "on", "off"].firstIndex(of: Prefs.perf) ?? 0 }, { v in Prefs.perf = ["auto", "on", "off"][v]; self.tableView.reloadData() })),
@@ -220,6 +219,10 @@ final class AppearanceVC: UITableViewController {
         case .info(let t):
             c.detailTextLabel?.text = t
             c.detailTextLabel?.textColor = Theme.dim
+        case .action:
+            c.textLabel?.textColor = Theme.acc
+            c.accessoryType = .disclosureIndicator
+            c.selectionStyle = .default
         }
         return c
     }
@@ -227,6 +230,7 @@ final class AppearanceVC: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let row = secs[indexPath.section].rows[indexPath.row]
+        if case .action(let go) = row.kind { go(); return }
         if case .choice(let opts, let get, let set) = row.kind {
             let a = DAlert(title: row.title, message: nil, preferredStyle: .actionSheet)
             for (i, o) in opts.enumerated() {
