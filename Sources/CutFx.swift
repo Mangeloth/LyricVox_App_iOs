@@ -214,8 +214,9 @@ enum Cutout {
 final class CutFx: UIView {
     var cut: CGRect? { didSet { setNeedsDisplay() } }
     var accent = Theme.acc { didSet { setNeedsDisplay() } }
-    var glow = true
     var waveOn = true
+    /// El «Al ritmo de la canción» del menú Aa manda al aro: con destello el aro late y cuenta con el compás.
+    var beatsOn = true
     var lite = false
     var cfg = CutCfg()
     var rot = 0
@@ -234,7 +235,8 @@ final class CutFx: UIView {
     override init(frame: CGRect) { super.init(frame: frame); isOpaque = false; backgroundColor = UIColor.clear; isUserInteractionEnabled = false }
     required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) no se usa") }
 
-    private var beatOn: Bool { return cfg.pulse }
+    private var beatOn: Bool { return cfg.pulse && beatsOn }
+    private var segOn: Bool { return cfg.counter && beatsOn }
 
     /// Empezó el tiempo pos (0…beats‑1) del compás. El compás late en el aro (discreto); las ondas quedan para el cambio de sección.
     func beat(pos: Int, beats: Int, sec: Double) {
@@ -252,7 +254,7 @@ final class CutFx: UIView {
     }
 
     var active: Bool {
-        return cut != nil && (!rings.isEmpty || (!lite && glow) || (beatOn && !lite) || cdN > 0 || (cfg.counter && playing) || CACurrentMediaTime() - flashT0 < 1)
+        return cut != nil && cfg.cmode != 0 && (!rings.isEmpty || (beatOn && !lite && playing) || (cdN > 0 && cfg.counter) || (segOn && playing) || CACurrentMediaTime() - flashT0 < 1)
     }
 
     private func col(_ c: UIColor, _ a: CGFloat) -> CGColor { return c.withAlphaComponent(max(0, min(1, a))).cgColor }
@@ -266,19 +268,6 @@ final class CutFx: UIView {
         accent.getRed(&cr, green: &cgc, blue: &cb, alpha: &ca)
         // Zona del recorte: las ondas quedan dentro, para no distraer de la letra.
         let zone = CGRect(x: r.midX - max(r.width, 120) * 1.1, y: 0, width: max(r.width, 120) * 2.2, height: r.maxY + 22)
-        // Luz: elipse que se desvanece sola (sin borde duro): ancha sobre el recorte y baja poco hacia la letra.
-        if glow {
-            let breathe = lite ? 1.0 : 0.88 + 0.12 * sin(now / 1.2 * Double.pi)
-            let cols = [UIColor(red: cr, green: cgc, blue: cb, alpha: 0.42 * CGFloat(breathe)).cgColor, UIColor(red: cr, green: cgc, blue: cb, alpha: 0).cgColor] as CFArray
-            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: cols, locations: [0, 1]) {
-                let rx = zone.width * 0.5, ry = max(40, (r.maxY + 14) * 1.15)
-                cg.saveGState()
-                cg.translateBy(x: cx, y: cy)
-                cg.scaleBy(x: 1, y: ry / rx)
-                cg.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: rx, options: [])
-                cg.restoreGState()
-            }
-        }
         cg.saveGState()
         cg.addPath(UIBezierPath(roundedRect: zone, cornerRadius: 26).cgPath); cg.clip()
         rings.removeAll { now - $0.t0 >= $0.dur }
@@ -292,7 +281,7 @@ final class CutFx: UIView {
             cg.strokeEllipse(in: CGRect(x: cx - rad, y: cy - rad, width: rad * 2, height: rad * 2))
         }
         cg.restoreGState()
-        drawRing(cg, r, now)
+        if cfg.cmode != 0 || now - flashT0 < 0.9 { drawRing(cg, r, now) }
     }
 
     /// Aro que rodea la cámara, como el halo de ColorOS al cambiar de cámara. Tres usos: pulso (todo el aro late con el
@@ -306,7 +295,7 @@ final class CutFx: UIView {
         let env = CGFloat(exp(Double(-ph) * 5.2))
         let flash: CGFloat = (!lite && waveOn) ? CGFloat(1 - min(1, max(0, (now - flashT0) / 0.9))) : 0
         let counting = cdN > 0 && cfg.counter
-        let seg = counting || (cfg.counter && playing)
+        let seg = counting || (segOn && playing)
         // Recuadro del aro: el del sistema es mayor que el hueco de una cámara pequeña, se ajusta (solo automático).
         var bx = lr
         if cfg.mode == 0 && lr.width < 90 {
@@ -336,7 +325,7 @@ final class CutFx: UIView {
         }
         if !seg {
             // Un solo aro entero: pulso con el compás (o tenue), y encendido fuerte al cambiar de sección.
-            var s: CGFloat = (beatOn && !lite) ? 0.25 + 0.75 * env * (beatStrong ? 1 : 0.65) : ((glow || beatOn) ? 0.3 : 0)
+            var s: CGFloat = (beatOn && !lite) ? 0.25 + 0.75 * env * (beatStrong ? 1 : 0.65) : (cfg.cmode != 0 ? 0.3 : 0)
             s = max(s, flash)
             stroke(0, o.len, s)
             return

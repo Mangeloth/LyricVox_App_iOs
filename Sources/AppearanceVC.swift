@@ -65,7 +65,7 @@ final class AppearanceVC: UITableViewController {
     }
 
     private func build() {
-        let modes = ["No", "Destello", "Sonido", "Destello + sonido", "Vibración"]
+        let modes = ["Aro quieto", "Halo late y cuenta", "Sonido", "Halo + sonido", "Vibración"]
         secs = [
             Sec(title: "LETRA", help: "letra", rows: [
                 Row(title: "Modo", kind: .segment(["POR LÍNEA", "CONTINUO"], { Prefs.vw.un }, { v in self.vwSet { $0.un = v } })),
@@ -82,7 +82,7 @@ final class AppearanceVC: UITableViewController {
                 Row(title: "Brillo", kind: .segment(["100%", "75%", "55%", "35%"], { Prefs.vw.br }, { v in self.vwSet { $0.br = v } }))
             ]),
             Sec(title: "METRÓNOMO", help: nil, rows: [
-                Row(title: "Al ritmo de la canción", kind: .choice(modes, { Prefs.vw.mt }, { v in self.vwSet { $0.mt = v } }))
+                Row(title: "Al ritmo de la canción (Halo y metrónomo)", kind: .choice(modes, { Prefs.vw.mt }, { v in self.vwSet { $0.mt = v } }))
             ]),
             Sec(title: "APARIENCIA", help: "apar", rows: [
                 Row(title: "Estilo", kind: .segment(["Escenario", "Panel", "Minimal"], { ["a", "b", "c"].firstIndex(of: Prefs.look.th) ?? 0 }, { v in self.lookSet { $0.th = ["a", "b", "c"][v] } })),
@@ -98,13 +98,12 @@ final class AppearanceVC: UITableViewController {
             Sec(title: "RECORTE DE PANTALLA (NOTCH, ISLA)", help: nil, rows: [
                 Row(title: "Integrar el encabezado con el recorte", kind: .toggle({ Prefs.cutFit }, { v in Prefs.cutFit = v })),
                 Row(title: "Fondo animado nace del recorte", kind: .toggle({ Prefs.cutBg }, { v in Prefs.cutBg = v })),
-                Row(title: "Luz que sale del recorte", kind: .toggle({ Prefs.cutLight }, { v in Prefs.cutLight = v })),
                 Row(title: "Onda al cambiar de sección", kind: .toggle({ Prefs.cutSec }, { v in Prefs.cutSec = v })),
                 Row(title: "Número «ENTRA» en el recorte", kind: .toggle({ Prefs.cutEntra }, { v in Prefs.cutEntra = v })),
                 Row(title: "Ritmo del conteo ENTRA", kind: .segment(["Cada tiempo", "Cada 2"], { Prefs.cdStep == 1 ? 0 : 1 }, { v in Prefs.cdStep = v == 0 ? 1 : 2 })),
                 Row(title: "Forma y aro actuales", kind: .info(CutCfg.names[Prefs.cutCfg.mode] + " · " + CutCfg.modes[Prefs.cutCfg.cmode])),
                 Row(title: "Editar recorte…  (forma, posición, pulso y contador)", kind: .action({ [weak self] in self?.navigationController?.pushViewController(CutoutEditorVC(), animated: true) })),
-                Row(title: "Solo con recorte arriba", kind: .info("Sin recorte físico el editor crea una zona virtual. En modo ligero queda solo la luz fija."))
+                Row(title: "Solo con recorte arriba", kind: .info("El aro queda tenue mientras está activo; late y cuenta con la canción en marcha si «Al ritmo» es Halo o Halo + sonido; en ENTRA cuenta 1‑2‑3‑4."))
             ]),
             Sec(title: "RENDIMIENTO", help: "perf", rows: [
                 Row(title: "Modo ligero", kind: .choice(["Automático", "Siempre", "Nunca"], { ["auto", "on", "off"].firstIndex(of: Prefs.perf) ?? 0 }, { v in Prefs.perf = ["auto", "on", "off"][v]; self.tableView.reloadData() })),

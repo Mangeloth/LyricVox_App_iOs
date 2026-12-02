@@ -132,10 +132,6 @@ enum Prefs {
         get { return d.object(forKey: "lv.cbg") == nil ? false : d.bool(forKey: "lv.cbg") }
         set { d.set(newValue, forKey: "lv.cbg"); NotificationCenter.default.post(name: .prefsChanged, object: nil) }
     }
-    static var cutLight: Bool {
-        get { return d.object(forKey: "lv.clight") == nil ? true : d.bool(forKey: "lv.clight") }
-        set { d.set(newValue, forKey: "lv.clight"); NotificationCenter.default.post(name: .prefsChanged, object: nil) }
-    }
     static var cutBeat: Bool {
         get { return d.object(forKey: "lv.cbeat") == nil ? true : d.bool(forKey: "lv.cbeat") }
         set { d.set(newValue, forKey: "lv.cbeat"); NotificationCenter.default.post(name: .prefsChanged, object: nil) }

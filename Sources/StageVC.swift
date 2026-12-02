@@ -58,6 +58,7 @@ final class StageVC: UIViewController {
     private let bg = BackgroundView()
     private let content = UIView()
     private let titleL = UILabel()
+    private let artistL = UILabel()
     private let secL = UILabel()
     private let fx = CutFx()
     private var cutR: CGRect?
@@ -122,6 +123,8 @@ final class StageVC: UIViewController {
         titleL.adjustsFontSizeToFitWidth = true
         titleL.minimumScaleFactor = 0.6
         content.addSubview(titleL)
+        artistL.font = Theme.title(13, "SemiBold"); artistL.textColor = accent; artistL.alpha = 0.75; artistL.lineBreakMode = .byTruncatingTail; artistL.isHidden = true
+        content.addSubview(artistL)
         secL.font = Theme.title(11, "Bold")
         secL.textColor = UIColor.black
         secL.textAlignment = .center
@@ -242,7 +245,7 @@ final class StageVC: UIViewController {
         case "c": btnAa.backgroundColor = UIColor.clear; btnAa.layer.cornerRadius = 0; btnAa.layer.borderWidth = 0
         default: btnAa.backgroundColor = UIColor(white: 1, alpha: 0.14); btnAa.layer.cornerRadius = 10; btnAa.layer.borderWidth = 0
         }
-        fx.cfg = Prefs.cutCfg; fx.glow = Prefs.cutLight; fx.waveOn = Prefs.cutSec; fx.lite = Prefs.lite; fx.accent = accent
+        fx.cfg = Prefs.cutCfg; fx.beatsOn = vw.mt == 1 || vw.mt == 3; fx.waveOn = Prefs.cutSec; fx.lite = Prefs.lite; fx.accent = accent; fx.setNeedsDisplay()
         view.setNeedsLayout()
     }
 
@@ -337,7 +340,7 @@ final class StageVC: UIViewController {
             fx.beat(pos: b % bpb, beats: bpb, sec: eng.beat)
             if vw.mt == 2 || vw.mt == 3 { Metronome.shared.click(accent: acc) }
             if vw.mt == 4 && acc { Metronome.shared.vibrate() }
-            if vw.mt == 1 || vw.mt == 3 {
+            if (vw.mt == 1 || vw.mt == 3) && !(fx.cut != nil && fx.cfg.cmode != 0) {
                 beatBar.backgroundColor = acc ? UIColor.white : accent
                 beatBar.alpha = 1
                 UIView.animate(withDuration: eng.beat * 0.6, delay: 0, options: [.allowUserInteraction], animations: { self.beatBar.alpha = 0 }, completion: nil)
@@ -427,6 +430,8 @@ final class StageVC: UIViewController {
         titleL.textColor = accent
         let kern = NSAttributedString(string: titleL.text ?? "", attributes: [.font: titleL.font as Any, .foregroundColor: accent, .kern: 1.5])
         titleL.attributedText = kern
+        artistL.text = eng.song?.a ?? ""; artistL.textColor = accent
+        view.setNeedsLayout()
         updatePlayUI()
         rebuildChips()
         let empty = eng.flat.isEmpty
@@ -499,6 +504,17 @@ final class StageVC: UIViewController {
         if !vw.fit.boolValue { lv.label.numberOfLines = 1; lv.label.lineBreakMode = .byTruncatingTail } else { lv.label.numberOfLines = 0 }
     }
 
+    /// Título a la izquierda; el artista a su lado solo si cabe (si es largo termina en «…»; en pantallas chicas se oculta).
+    private func placeTitle(x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat) {
+        let art = eng.song?.a ?? ""
+        let nat = ((titleL.text ?? "") as NSString).size(withAttributes: [.font: Theme.title(20, "Bold"), .kern: 1.5]).width + 6
+        let room = w - nat - 10
+        if !titleL.isHidden && !art.isEmpty && room >= 70 && nat < w {
+            titleL.frame = CGRect(x: x, y: y, width: nat, height: h)
+            artistL.frame = CGRect(x: x + nat + 10, y: y, width: room, height: h); artistL.isHidden = false
+        } else { titleL.frame = CGRect(x: x, y: y, width: w, height: h); artistL.isHidden = true }
+    }
+
     private func layoutFocus(_ area: CGRect, animated: Bool) {
         scroll.isHidden = true
         for l in secLabels { l.removeFromSuperview() }
@@ -515,7 +531,7 @@ final class StageVC: UIViewController {
             }
         }
         let first = max(0, eng.line - vw.pv)
-        var items: [(i: Int, y: CGFloat, h: CGFloat)] = []
+        var items: [(i: Int, y: CGFloat, h: CGFloat, tag: Bool)] = []
         var heights: [Int: CGFloat] = [:]
         var i = first
         var y: CGFloat = 0
@@ -524,7 +540,9 @@ final class StageVC: UIViewController {
             let f = lineFont(cur, s)
             let h = vw.fit == 1 ? height(eng.text(i), f, w) : f.lineHeight + 10
             heights[i] = h
-            items.append((i, y, h))
+            let tg = eng.flat[i].idx == 0 || i == first
+            if tg { y += 22 }
+            items.append((i, y, h, tg))
             y += h + 6
             i += 1
         }
@@ -539,6 +557,14 @@ final class StageVC: UIViewController {
             if fy + it.h < -10 || fy > area.height + 10 { continue }
             keep.insert(it.i)
             let cur = it.i == eng.line
+            if it.tag {
+                let tl = UILabel()
+                tl.text = eng.secName(it.i).uppercased()
+                tl.font = Theme.title(12, "Bold"); tl.textColor = accent; tl.alpha = cur ? 0.95 : 0.6
+                tl.textAlignment = vw.al == 0 ? .left : (vw.al == 2 ? .right : .center)
+                tl.frame = CGRect(x: 14, y: fy - 22, width: area.width - 28, height: 20)
+                lyrics.addSubview(tl); secLabels.append(tl)
+            }
             let font = lineFont(cur, s)
             let target = CGRect(x: 0, y: fy, width: area.width, height: it.h)
             var lv = views[it.i]
@@ -618,6 +644,7 @@ final class StageVC: UIViewController {
         bg.origin = (cut != nil && Prefs.cutBg) ? CGPoint(x: cut!.midX / b.width, y: cut!.midY / b.height) : nil
         let showHdr = vw.hdr == 1
         titleL.isHidden = !showHdr
+        artistL.isHidden = true
         chipBox.isHidden = !showHdr
         let topY: CGFloat
         let rowH: CGFloat
@@ -626,7 +653,7 @@ final class StageVC: UIViewController {
             rowH = max(bh, c.maxY + 4 - topY)
             let by = topY + (rowH - bh) / 2
             btnAa.frame = CGRect(x: btnLeft, y: by, width: bw, height: bh)
-            titleL.frame = CGRect(x: left, y: topY, width: c.minX - 8 - left, height: rowH)
+            placeTitle(x: left, y: topY, w: c.minX - 8 - left, h: rowH)
             let sx = c.maxX + 8
             let room = btnLeft - 8 - sx
             secL.isHidden = !(showHdr && eng.secCount > 0 && room >= 40)
@@ -636,7 +663,7 @@ final class StageVC: UIViewController {
             topY = ins.top + 8
             rowH = bh
             btnAa.frame = CGRect(x: btnLeft, y: topY, width: bw, height: bh)
-            titleL.frame = CGRect(x: left, y: topY, width: max(60, btnAa.frame.minX - left - 8), height: bh)
+            placeTitle(x: left, y: topY, w: max(60, btnAa.frame.minX - left - 8), h: bh)
             secL.isHidden = true
         }
         var lyTop = topY + rowH + 6

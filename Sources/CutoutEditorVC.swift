@@ -53,7 +53,7 @@ final class CutoutEditorVC: UIViewController, UIGestureRecognizerDelegate {
         super.viewDidLoad()
         cfg = Prefs.cutCfg
         view.backgroundColor = UIColor.black
-        fx.accent = Theme.acc; fx.glow = Prefs.cutLight; fx.waveOn = false; fx.lite = Prefs.lite; fx.playing = true
+        fx.accent = Theme.acc; fx.waveOn = false; fx.lite = Prefs.lite; fx.playing = true
         view.addSubview(fx)
         sample.text = "Letra de ejemplo\nasí se verá el aro"
         sample.numberOfLines = 2; sample.textAlignment = .center
