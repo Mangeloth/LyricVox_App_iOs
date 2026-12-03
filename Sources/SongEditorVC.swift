@@ -181,28 +181,7 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         stack.addArrangedSubview(chordsBox)
 
         stack.addArrangedSubview(label("LETRA — secciones con [CORO]; si una se repite, escribe solo [CORO]; tiempos opcionales con [01:23.45] al inicio de la línea"))
-        let sc = UIScrollView()
-        sc.showsHorizontalScrollIndicator = false
-        let secs = ["INTRO", "VERSO", "PRE-CORO", "CORO", "PUENTE", "SOLO", "FINAL", "OTRA"]
-        var x: CGFloat = 0
-        for s in secs {
-            let b = UIButton(type: .system)
-            b.setTitle("+ " + s, for: .normal)
-            b.titleLabel?.font = Theme.title(14, "Bold")
-            b.setTitleColor(Theme.acc, for: .normal)
-            b.backgroundColor = Theme.cell
-            b.layer.cornerRadius = 15
-            b.layer.borderWidth = 1
-            b.layer.borderColor = Theme.line.cgColor
-            let w = CGFloat(s.count) * 9 + 36
-            b.frame = CGRect(x: x, y: 2, width: w, height: 30)
-            b.addTarget(self, action: #selector(insertSection(_:)), for: .touchUpInside)
-            sc.addSubview(b)
-            x += w + 8
-        }
-        sc.contentSize = CGSize(width: x, height: 34)
-        sc.heightAnchor.constraint(equalToConstant: 34).isActive = true
-        stack.addArrangedSubview(sc)
+        // Los macros de sección se insertan desde el botón SECCIÓN del dock (siempre visible sobre el teclado).
         tvLyrics.font = UIFont(name: "Menlo", size: 15) ?? UIFont.systemFont(ofSize: 15)
         styleText(tvLyrics, h: 340)
         lyricsH = tvLyrics.constraints.first { $0.firstAttribute == .height }
@@ -271,7 +250,8 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
         }
         view.addSubview(blur)
         let items: [(String, DockIcon.Kind, Selector)] = [("LETRA", .search, #selector(searchLrc)), ("BPM · TONO", .bpm, #selector(searchMeta)),
-                                                          ("AUDIO", .wave, #selector(analyzeAudio)), ("ACORDES", .chord, #selector(chordsTap))]
+                                                          ("AUDIO", .wave, #selector(analyzeAudio)), ("ACORDES", .chord, #selector(chordsTap)),
+                                                          ("SECCIÓN", .section, #selector(sectionMenuTap))]
         let st = UIStackView()
         st.axis = .horizontal
         st.distribution = .fillEqually
@@ -453,6 +433,32 @@ final class SongEditorVC: UIViewController, UITextViewDelegate, UITextFieldDeleg
     @objc private func insertSection(_ b: UIButton) {
         var n = (b.title(for: .normal) ?? "").replacingOccurrences(of: "+ ", with: "")
         if n == "OTRA" { n = "SECCIÓN" }
+        let r = tvLyrics.selectedRange
+        let ns = tvLyrics.text as NSString
+        var ins = "[" + n + "]\n"
+        if r.location > 0 && ns.substring(with: NSRange(location: r.location - 1, length: 1)) != "\n" { ins = "\n\n" + ins }
+        else if r.location > 1 && ns.substring(with: NSRange(location: r.location - 2, length: 2)) != "\n\n" { ins = "\n" + ins }
+        tvLyrics.text = ns.replacingCharacters(in: r, with: ins)
+        tvLyrics.selectedRange = NSRange(location: r.location + (ins as NSString).length, length: 0)
+        tvLyrics.becomeFirstResponder()
+        lyricsDirty = true
+        changed()
+    }
+
+    @objc private func sectionMenuTap() {
+        let secs = ["INTRO", "VERSO", "PRE-CORO", "CORO", "PUENTE", "SOLO", "FINAL", "OTRA"]
+        let a = UIAlertController(title: "Insertar sección", message: nil, preferredStyle: .actionSheet)
+        for s in secs {
+            a.addAction(UIAlertAction(title: s, style: .default, handler: { _ in
+                self.insertSectionNamed(s == "OTRA" ? "SECCIÓN" : s)
+            }))
+        }
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel, handler: nil))
+        if let pop = a.popoverPresentationController { pop.sourceView = view; pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - dockH - 8, width: 0, height: 0) }
+        present(a, animated: true, completion: nil)
+    }
+
+    private func insertSectionNamed(_ n: String) {
         let r = tvLyrics.selectedRange
         let ns = tvLyrics.text as NSString
         var ins = "[" + n + "]\n"
@@ -689,7 +695,7 @@ final class LrcPickVC: UITableViewController {
 
 /// Iconos de la barra de herramientas, dibujados (no dependen de SF Symbols, que no existen en iOS 12).
 enum DockIcon {
-    enum Kind { case search, bpm, wave, chord }
+    enum Kind { case search, bpm, wave, chord, section }
     static func image(_ k: Kind) -> UIImage {
         let sz = CGSize(width: 24, height: 24)
         let img = UIGraphicsImageRenderer(size: sz).image { _ in
@@ -709,6 +715,13 @@ enum DockIcon {
             case .chord:
                 for x in [5, 12, 19] as [CGFloat] { p.move(to: CGPoint(x: x, y: 3)); p.addLine(to: CGPoint(x: x, y: 21)) }
                 for y in [8, 15] as [CGFloat] { p.move(to: CGPoint(x: 3, y: y)); p.addLine(to: CGPoint(x: 21, y: y)) }
+            case .section:
+                for y in [7, 12, 17] as [CGFloat] {
+                    // dot
+                    p.move(to: CGPoint(x: 4, y: y)); p.addLine(to: CGPoint(x: 4.01, y: y))
+                    // line
+                    p.move(to: CGPoint(x: 8, y: y)); p.addLine(to: CGPoint(x: 21, y: y))
+                }
             }
             p.stroke()
         }
