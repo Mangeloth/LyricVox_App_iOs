@@ -65,6 +65,7 @@ final class SetDetailVC: UIViewController, UITableViewDataSource, UITableViewDel
         let a = DAlert(title: s.n, message: nil, preferredStyle: .actionSheet)
         a.addAction(DAction(title: Store.shared.lib.act == s.id ? "● En escenario · ir al Escenario" : "▶ Al escenario", style: .default, handler: { _ in
             Store.shared.activate(s.id)
+            if let first = Store.shared.songs(s).first { Store.shared.setCurrent(first.id) }
             self.tabBarController?.selectedIndex = 0
         }))
         a.addAction(DAction(title: "Datos del evento…", style: .default, handler: { _ in

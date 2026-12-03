@@ -252,7 +252,7 @@ final class StageVC: UIViewController {
     private func reloadSong(force: Bool) {
         let store = Store.shared
         let list = store.stageSongs
-        var s = store.song(store.lib.cur)
+        var s = store.song(store.lib.cur).flatMap { song in list.contains(where: { $0.id == song.id }) ? song : nil }
         if s == nil { s = list.first }
         let h = s.map { Merge.sh($0) } ?? ""
         if !force && s?.id == loadedId && h == loadedHash { return }
