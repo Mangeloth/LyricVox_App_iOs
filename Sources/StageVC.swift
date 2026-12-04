@@ -77,6 +77,10 @@ final class StageVC: UIViewController {
     private let emptyL = UILabel()
     private let beatBar = UIView()
     private let fpsL = UILabel()
+    private let progressTrack = UIView()
+    private let progressFill = UIView()
+    private let progressThumb = UIView()
+    private var scrubbing = false
     private let ctrl = UIView()
     private var btns: [IconBtn] = []
     private let btnAa = UIButton(type: .custom)
@@ -170,6 +174,21 @@ final class StageVC: UIViewController {
         fpsL.font = Theme.body(11)
         fpsL.textColor = Theme.ok
         content.addSubview(fpsL)
+
+        // Barra de avance
+        progressTrack.backgroundColor = UIColor(white: 1, alpha: 0.18)
+        progressTrack.layer.cornerRadius = 2
+        content.addSubview(progressTrack)
+        progressFill.layer.cornerRadius = 2
+        progressTrack.addSubview(progressFill)
+        progressThumb.backgroundColor = UIColor.white
+        progressThumb.layer.cornerRadius = 6
+        progressTrack.addSubview(progressThumb)
+        let panProg = UIPanGestureRecognizer(target: self, action: #selector(scrubProgress(_:)))
+        progressTrack.addGestureRecognizer(panProg)
+        let tapProg = UITapGestureRecognizer(target: self, action: #selector(tapProgress(_:)))
+        progressTrack.addGestureRecognizer(tapProg)
+        progressTrack.isUserInteractionEnabled = true
 
         content.addSubview(ctrl)
         let kinds: [IconBtn.Kind] = [.prevSong, .up, .play, .down, .nextSong]
@@ -331,6 +350,7 @@ final class StageVC: UIViewController {
             if frames % 3 == 0 { updatePlayUI() }
         }
         if eng.tick() { paintedN = -1; rebuild(animated: true) }
+        updateProgress()
         // fraseo
         if vw.ph == 1, let lv = views[eng.line], eng.playing {
             let words = eng.text(eng.line).split(separator: " ").count
@@ -532,8 +552,9 @@ final class StageVC: UIViewController {
 
     private func layoutFocus(_ area: CGRect, animated: Bool) {
         scroll.isHidden = true
-        for l in secLabels { l.removeFromSuperview() }
-        secLabels = []
+        // Ocultar todos los secLabels existentes; se reutilizarán abajo en lugar de crear nuevos.
+        for l in secLabels { l.isHidden = true }
+        var secLabelIdx = 0
         let w = area.width - 28
         // auto-ajuste: baja el tamaño hasta que la línea actual cabe en 2 renglones (mínimo 0.6)
         var s: CGFloat = 1
@@ -573,12 +594,20 @@ final class StageVC: UIViewController {
             keep.insert(it.i)
             let cur = it.i == eng.line
             if it.tag {
-                let tl = UILabel()
+                let tl: UILabel
+                if secLabelIdx < secLabels.count {
+                    tl = secLabels[secLabelIdx]
+                    tl.isHidden = false
+                } else {
+                    tl = UILabel()
+                    lyrics.addSubview(tl)
+                    secLabels.append(tl)
+                }
+                secLabelIdx += 1
                 tl.text = eng.secName(it.i).uppercased()
                 tl.font = Theme.title(12, "Bold"); tl.textColor = accent; tl.alpha = cur ? 0.95 : 0.6
                 tl.textAlignment = vw.al == 0 ? .left : (vw.al == 2 ? .right : .center)
                 tl.frame = CGRect(x: 14, y: fy - 22, width: area.width - 28, height: 20)
-                lyrics.addSubview(tl); secLabels.append(tl)
             }
             let font = lineFont(cur, s)
             let target = CGRect(x: 0, y: fy, width: area.width, height: it.h)
@@ -698,7 +727,8 @@ final class StageVC: UIViewController {
         let showF = vw.ftr == 1
         footPill.isHidden = !showF
         nextL.isHidden = !showF
-        var lyBottom = ctrl.frame.minY - 8
+        // Reservar espacio para la barra de avance (4px + 6px margen superior + 6px margen inferior = 16px)
+        var lyBottom = ctrl.frame.minY - 8 - 4 - 6
         if showF {
             footPill.frame = CGRect(x: left, y: lyBottom - 24, width: 70, height: 24)
             nextL.frame = CGRect(x: left + 78, y: lyBottom - 24, width: right - left - 78, height: 24)
@@ -719,6 +749,12 @@ final class StageVC: UIViewController {
         cdNum.textAlignment = .center
         beatBar.frame = CGRect(x: 0, y: 0, width: b.width, height: 4)
         fpsL.frame = CGRect(x: left, y: b.height - botInset - 2 - 12, width: 120, height: 12)
+        // Barra de avance: encima de los controles, ancho completo del área de letra
+        let progH: CGFloat = 4
+        let progY = ctrl.frame.minY - progH - 6
+        progressTrack.frame = CGRect(x: left, y: progY, width: right - left, height: progH)
+        progressTrack.layer.cornerRadius = progH / 2
+        updateProgress()
         layoutLyrics(animated: false)
     }
 
@@ -730,6 +766,63 @@ final class StageVC: UIViewController {
         cdBox.transform = CGAffineTransform(scaleX: 0.85, y: 0.85)
         cdBox.alpha = 0
         UIView.animate(withDuration: d, delay: 0, options: [.curveEaseOut], animations: { self.cdBox.transform = .identity; self.cdBox.alpha = 1 }, completion: nil)
+    }
+
+    // MARK: barra de avance
+
+    private func progressDuration() -> Double {
+        guard !eng.flat.isEmpty else { return 0 }
+        for i in stride(from: eng.flat.count - 1, through: 0, by: -1) {
+            if let t = eng.ts[i] { return t + eng.beat * 4 }
+        }
+        return Double(eng.flat.count) * 4 * eng.beat
+    }
+
+    private func updateProgress() {
+        let dur = progressDuration()
+        guard dur > 0, !scrubbing else { return }
+        let frac = CGFloat(min(1, max(0, eng.elapsed() / dur)))
+        let tw = progressTrack.bounds.width
+        progressFill.frame = CGRect(x: 0, y: 0, width: tw * frac, height: progressTrack.bounds.height)
+        progressFill.backgroundColor = accent
+        let tx = max(0, min(tw - 12, tw * frac - 6))
+        progressThumb.frame = CGRect(x: tx, y: (progressTrack.bounds.height - 12) / 2, width: 12, height: 12)
+        progressThumb.isHidden = !eng.playing
+    }
+
+    private func scrubTo(fraction: CGFloat) {
+        let dur = progressDuration()
+        guard dur > 0 else { return }
+        let frac = max(0, min(1, fraction))
+        let target = eng.flat.indices.min(by: { abs(eng.timeOf($0) - frac * dur) < abs(eng.timeOf($1) - frac * dur) }) ?? 0
+        eng.go(target)
+        paintedN = -1
+        // actualizar fill manualmente mientras scrub
+        let tw = progressTrack.bounds.width
+        progressFill.frame = CGRect(x: 0, y: 0, width: tw * frac, height: progressTrack.bounds.height)
+        progressFill.backgroundColor = accent
+        let tx = max(0, min(tw - 12, tw * frac - 6))
+        progressThumb.frame = CGRect(x: tx, y: (progressTrack.bounds.height - 12) / 2, width: 12, height: 12)
+        rebuild(animated: true)
+    }
+
+    @objc private func tapProgress(_ g: UITapGestureRecognizer) {
+        let x = g.location(in: progressTrack).x
+        scrubTo(fraction: x / max(1, progressTrack.bounds.width))
+    }
+
+    @objc private func scrubProgress(_ g: UIPanGestureRecognizer) {
+        switch g.state {
+        case .began:
+            scrubbing = true
+            progressThumb.isHidden = false
+        case .changed:
+            let x = g.location(in: progressTrack).x
+            scrubTo(fraction: x / max(1, progressTrack.bounds.width))
+        case .ended, .cancelled:
+            scrubbing = false
+        default: break
+        }
     }
 
     /// Arrastrar la letra en modo por línea: cada ~46 pt cambia de línea (arriba = siguiente).
