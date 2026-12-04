@@ -80,6 +80,8 @@ final class StageVC: UIViewController {
     private let ctrl = UIView()
     private var btns: [IconBtn] = []
     private let btnAa = UIButton(type: .custom)
+    private let btnSetlist = UIButton(type: .custom)
+    private var setlistSheet: SetlistSheet?
     private var link: CADisplayLink?
     private var vw = Prefs.vw
     private var look = Prefs.look
@@ -183,7 +185,7 @@ final class StageVC: UIViewController {
         let dn = UILongPressGestureRecognizer(target: self, action: #selector(nextSec(_:)))
         btns[3].addGestureRecognizer(dn)
 
-        for (b, t) in [(btnAa, "Aa")] {
+        for (b, t) in [(btnAa, "Aa"), (btnSetlist, "☰")] {
             b.setTitle(t, for: .normal)
             b.titleLabel?.font = Theme.title(18, "Bold")
             b.setTitleColor(UIColor.white, for: .normal)
@@ -192,6 +194,7 @@ final class StageVC: UIViewController {
             content.addSubview(b)
         }
         btnAa.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
+        btnSetlist.addTarget(self, action: #selector(openSetlist), for: .touchUpInside)
 
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: .storeChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(prefsChanged), name: .prefsChanged, object: nil)
@@ -221,6 +224,16 @@ final class StageVC: UIViewController {
         link?.invalidate()
         link = nil
         UIApplication.shared.isIdleTimerDisabled = false
+        setlistSheet?.dismiss(); setlistSheet = nil
+    }
+
+    @objc private func openSetlist() {
+        let sheet = SetlistSheet(currentSongId: loadedId) { [weak self] songId in
+            self?.setlistSheet = nil
+            Store.shared.setCurrent(songId)
+        }
+        setlistSheet = sheet
+        sheet.show(in: view)
     }
 
     // MARK: datos
@@ -240,10 +253,12 @@ final class StageVC: UIViewController {
         accent = look.cyc == 1 && !Prefs.lite ? Anim.cycleAccent(look.pal) : Color.hex(look.acc)
         content.alpha = BR[max(0, min(3, vw.br))]
         for b in btns { b.restyle() }
-        switch look.th {
-        case "b": btnAa.backgroundColor = UIColor(white: 0, alpha: 0.35); btnAa.layer.cornerRadius = 3; btnAa.layer.borderWidth = 1.5; btnAa.layer.borderColor = Theme.line.cgColor
-        case "c": btnAa.backgroundColor = UIColor.clear; btnAa.layer.cornerRadius = 0; btnAa.layer.borderWidth = 0
-        default: btnAa.backgroundColor = UIColor(white: 1, alpha: 0.14); btnAa.layer.cornerRadius = 10; btnAa.layer.borderWidth = 0
+        for b in [btnAa, btnSetlist] {
+            switch look.th {
+            case "b": b.backgroundColor = UIColor(white: 0, alpha: 0.35); b.layer.cornerRadius = 3; b.layer.borderWidth = 1.5; b.layer.borderColor = Theme.line.cgColor
+            case "c": b.backgroundColor = UIColor.clear; b.layer.cornerRadius = 0; b.layer.borderWidth = 0
+            default: b.backgroundColor = UIColor(white: 1, alpha: 0.14); b.layer.cornerRadius = 10; b.layer.borderWidth = 0
+            }
         }
         fx.cfg = Prefs.cutCfg; fx.beatsOn = vw.mt == 1 || vw.mt == 3; fx.waveOn = Prefs.cutSec; fx.lite = Prefs.lite; fx.accent = accent; fx.setNeedsDisplay()
         view.setNeedsLayout()
@@ -638,6 +653,7 @@ final class StageVC: UIViewController {
         fx.cut = cut
         let bw: CGFloat = 46, bh: CGFloat = 34
         let btnLeft = right - bw
+        let setlistLeft = right - bw * 2 - 6   // botón setlist a la izquierda de Aa
         // Con recorte arriba (notch, isla): título a un lado, sección al otro y el fondo llega hasta arriba.
         var strip = false
         if Prefs.cutFit, let c = cut, c.minX - 8 - left >= 60, btnLeft - 8 - (c.maxX + 8) >= 0 { strip = true }
@@ -653,9 +669,10 @@ final class StageVC: UIViewController {
             rowH = max(bh, c.maxY + 4 - topY)
             let by = topY + (rowH - bh) / 2
             btnAa.frame = CGRect(x: btnLeft, y: by, width: bw, height: bh)
+            btnSetlist.frame = CGRect(x: setlistLeft, y: by, width: bw, height: bh)
             placeTitle(x: left, y: topY, w: c.minX - 8 - left, h: rowH)
             let sx = c.maxX + 8
-            let room = btnLeft - 8 - sx
+            let room = setlistLeft - 8 - sx
             secL.isHidden = !(showHdr && eng.secCount > 0 && room >= 40)
             secL.backgroundColor = accent
             secL.frame = CGRect(x: sx, y: topY + (rowH - 24) / 2, width: min(130, max(0, room)), height: 24)
@@ -663,7 +680,8 @@ final class StageVC: UIViewController {
             topY = ins.top + 8
             rowH = bh
             btnAa.frame = CGRect(x: btnLeft, y: topY, width: bw, height: bh)
-            placeTitle(x: left, y: topY, w: max(60, btnAa.frame.minX - left - 8), h: bh)
+            btnSetlist.frame = CGRect(x: setlistLeft, y: topY, width: bw, height: bh)
+            placeTitle(x: left, y: topY, w: max(60, setlistLeft - left - 8), h: bh)
             secL.isHidden = true
         }
         var lyTop = topY + rowH + 6
